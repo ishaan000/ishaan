@@ -405,11 +405,6 @@ h2 {
   gap: 0 2rem;
   margin-top: 2rem;
 }
-.contact footer p {
-  flex-basis: 100%;
-  margin-top: 0.5rem;
-  font-size: 1rem;
-}
 .contact footer span {
   margin-right: auto;
 }

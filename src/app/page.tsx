@@ -130,9 +130,6 @@ export default function Home() {
             <span>© {new Date().getFullYear()} Ishaan Bhalla, San Francisco</span>
             <a className="text-link" href={SOURCE} {...external}>Source code of this site</a>
             <a className="text-link" href="#top">Back to top</a>
-            <p className="dim">
-              {ASSISTANT.name} is an AI. ElevenLabs and its AI providers process your call with her. The transcript stays for 30 days. The audio is not kept.
-            </p>
           </footer>
         </section>
       </main>
