@@ -111,7 +111,7 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 
 **The Amber Speaks Rule.** Amber marks a person, a key word, or an action: the human voice, the AI and voice words on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.
 
-**The Same Words Rule.** A scene never fades out to show another scene. The words fly to their next places. Only reduced motion uses a fade.
+**The Same Words Rule.** A scene never fades out to show another scene. The words fly to the nearest free place in the next shape. They all turn in one direction, and some fly near while others fly far behind. Only reduced motion uses a fade.
 
 ## Typography
 

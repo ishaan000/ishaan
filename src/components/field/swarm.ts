@@ -66,7 +66,7 @@ void main() {
 
 /** A place in one shape: the row or ring, the position along it, and the size of the letters. */
 type Slot = { row: number; along: number; zoom: number };
-type Word = { text: string; warm: number; slots: Slot[]; x: number; y: number; delay: number };
+type Word = { text: string; warm: number; slots: Slot[]; x: number; y: number; delay: number; depth: number };
 type Row = { at: number; length: number };
 /** `curve` bends a word along its ring. */
 type Pose = { x: number; y: number; dx: number; dy: number; curve: number; zoom: number; light: number; warm: number };
@@ -99,6 +99,9 @@ const step = (a: number, b: number, x: number) => {
 };
 const wrap = (x: number, length: number) => x - length * Math.floor(x / length);
 const pose = (): Pose => ({ x: 0, y: 0, dx: 1, dy: 0, curve: 0, zoom: 1, light: 0, warm: 0 });
+/** Spreads the middle and squeezes the edge, as on the front of a ball. From -1 to 1. */
+const round = (u: number) => 0.5 * u + 0.5 * Math.sin((u * Math.PI) / 2);
+const roundness = (u: number) => 0.5 + 0.785 * Math.cos((u * Math.PI) / 2);
 const CORNERS = [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]];
 const FLOATS = 7;
 
@@ -108,6 +111,8 @@ export class Swarm {
   private readonly land: string;
   private words: Word[] = [];
   private rows: Row[][] = [];
+  private fits: ((roll: number, time: number) => void)[] = [];
+  private last = { from: -1, blend: 0 };
   private data = new Float32Array(0);
   private layout = "";
   private a = pose();
@@ -143,7 +148,7 @@ export class Swarm {
     this.words = [];
     let letters = 0;
     const word = (text: string, warm: number, slot: Slot) => {
-      this.words.push({ text, warm, slots: [slot], x: 0, y: 0, delay: 0 });
+      this.words.push({ text, warm, slots: [slot], x: 0, y: 0, delay: 0, depth: 0 });
       letters += text.length + GAP;
     };
     const target = (Math.PI * R * R) / (letter[0] * letter[1] * 1.08);
@@ -166,6 +171,7 @@ export class Swarm {
     }
 
     // Each word takes a place near its last one, so that the words do not cross the whole screen.
+    // `fits[scene]` does this again when a change starts, because the shapes turn.
     const polar = (cx: number, cy: number, squash: number) => ({
       row: (w: Word) => Math.hypot(w.x - cx, (w.y - cy) * squash),
       along: (w: Word) => wrap(Math.atan2((w.y - cy) * squash, w.x - cx), Math.PI * 2),
@@ -177,6 +183,8 @@ export class Swarm {
       const zoom = Math.sqrt(area / (letters * letter[0] * letter[1] * lead));
       const rows = make(letter[1] * zoom * lead);
       const total = rows.reduce((sum, row) => sum + row.length, 0);
+      this.rows[scene] = rows;
+      this.fits[scene] = (roll, time) => {
       const sorted = [...this.words].sort((m, n) => order.row(m) - order.row(n));
       let next = 0;
       let used = 0;
@@ -196,11 +204,11 @@ export class Swarm {
         let along = 0;
         for (const w of line) {
           const size = (w.text.length + GAP) * unit;
-          w.slots[scene] = { row: r, along: along + size / 2, zoom: Math.min(zoom, unit / letter[0]) };
+          w.slots[scene] = { row: r, along: along + size / 2 + this.drift(scene, r, time, roll), zoom: Math.min(zoom, unit / letter[0]) };
           along += size;
         }
       });
-      this.rows[scene] = rows;
+      };
     };
     const rings = (from: number, to: number) => (gap: number) => {
       const n = Math.max(Math.round((to - from) / gap), 1);
@@ -216,35 +224,46 @@ export class Swarm {
         return { at, length: length(at) };
       });
     };
-    const settle = (scene: number) => {
-      const calm = { ...view, time: 0, roll: 0 };
-      for (const w of this.words) {
-        this.place(scene, w, calm, this.a);
-        w.x = this.a.x;
-        w.y = this.a.y;
-      }
-    };
-    this.rows = [];
-    settle(0);
+    this.fits = [];
     shape(1, Math.PI * R * R * (1.06 ** 2 - 0.42 ** 2), 1.25, polar(view.name.x, view.name.y, 1.8), rings(R * 0.42, R * 1.06));
-    settle(1);
     const wide = R * 1.12;
     const tall = R * 1.08;
     shape(2, wide * tall * 4, 1.5, flat, lines(-tall, tall, () => wide * 2));
-    settle(2);
     shape(3, Math.PI * R * R, 1.08, flat, lines(-R, R, (y) => 2 * Math.sqrt(R * R - y * y)));
-    settle(3);
     shape(4, (width + 200) * height, 2.4, flat, lines(0, height, () => width + 200));
-    settle(4);
     // The last orbits are circles here. `place` makes them wide.
     const far = Math.hypot(width, height) * 0.62;
     shape(5, Math.PI * far * far * (1 - 0.3 ** 2), 2.4, polar(width / 2, height / 2, 1.6), rings(far * 0.3, far));
 
     this.words.forEach((w, i) => {
-      // The change passes through the shape as a soft front. A small shuffle hides the line.
-      w.delay = 0.75 * wrap(w.slots[1].along / this.rows[1][w.slots[1].row].length, 1) + 0.25 * wrap(i * 0.618, 1);
+      // Some words fly near the visitor, and the others fly far behind.
+      w.depth = wrap(i * 0.382 + 0.2, 1) * 2 - 1;
     });
+    const calm = { ...view, time: 0, roll: 0 };
+    for (let scene = 1; scene < this.fits.length; scene++) this.match(scene - 1, scene, calm, 0);
+    this.last = { from: -1, blend: 0 };
     this.data = new Float32Array(this.words.reduce((sum, w) => sum + w.text.length, 0) * 6 * FLOATS);
+  }
+
+  /** Gives each word the place in the next shape that is nearest to it now. */
+  private match(now: number, next: number, view: View, roll: number) {
+    this.words.forEach((w, i) => {
+      this.place(now, w, view, this.a);
+      w.x = this.a.x;
+      w.y = this.a.y;
+      // The change passes through the shape as a soft front. A small shuffle hides the line.
+      const angle = Math.atan2(w.y - view.stage.y, w.x - view.stage.x) / (Math.PI * 2);
+      w.delay = 0.75 * wrap(angle + 0.25, 1) + 0.25 * wrap(i * 0.618, 1);
+    });
+    this.fits[next](roll, view.time);
+  }
+
+  /** How far a row moved along itself since the start. */
+  private drift(scene: number, row: number, time: number, roll: number) {
+    if (scene === 1) return ((time * 0.06 + roll * 0.9) / (Math.PI * 2)) * this.rows[1][row].length;
+    if (scene === 5) return ((time * 0.025 + roll * 0.5) / (Math.PI * 2)) * this.rows[5][row].length;
+    const pace = 5 + 6 * wrap(row * 0.618, 1);
+    return time * pace + roll * pace * 9;
   }
 
   /** Puts a word on an ellipse. The word leans along the curve, and it stays upright. */
@@ -263,7 +282,7 @@ export class Swarm {
         const { at, length } = this.rows[5][slot.row];
         rx = at * 1.15;
         ry = at * 0.62;
-        angle = (slot.along / length) * Math.PI * 2 - time * 0.025 - roll * 0.5;
+        angle = ((slot.along - this.drift(5, slot.row, time, roll)) / length) * Math.PI * 2;
       } else {
         [rx, ry] = this.orbit(view, slot.row);
         angle = slot.along - time * (0.05 - 0.005 * Math.min(slot.row, ORBITS)) - roll * 0.6;
@@ -284,7 +303,7 @@ export class Swarm {
       out.warm = last ? 0 : w.warm;
     } else if (scene === 1) {
       const { at, length } = this.rows[1][slot.row];
-      const angle = (slot.along / length) * Math.PI * 2 - time * 0.06 - roll * 0.9;
+      const angle = ((slot.along - this.drift(1, slot.row, time, roll)) / length) * Math.PI * 2;
       const loud = 0.6 + 0.4 * Math.sin(time * 1.3) * Math.sin(time * 0.55 + 1);
       const voice = 0.6 * Math.sin(angle * 5 + time * 1.1) + 0.4 * Math.sin(angle * 3 - time * 1.5);
       const r = at * (1 + 0.075 * voice * loud);
@@ -303,8 +322,7 @@ export class Swarm {
       out.warm = slot.row < 3 ? 1 : 0;
     } else {
       const { at, length } = this.rows[scene][slot.row];
-      const pace = 5 + 6 * wrap(slot.row * 0.618, 1);
-      const along = wrap(slot.along - time * pace - roll * pace * 9, length);
+      const along = wrap(slot.along - this.drift(scene, slot.row, time, roll), length);
       const edge = step(0, 26, Math.min(along, length - along));
       if (scene === 4) {
         out.x = along - 100;
@@ -328,13 +346,26 @@ export class Swarm {
     const deep = z * 0.939 + y * 0.343;
     const lon = Math.atan2(x, deep) + view.time * 0.2 + view.roll * 1.3 - 1.9;
     const lat = Math.asin(Math.min(Math.max(up, -1), 1));
-    const column = Math.floor(wrap(lon / (2 * Math.PI) + 0.5, 1) * LAND_WIDTH);
-    const line = Math.min(Math.floor((0.5 - lat / Math.PI) * LAND_HEIGHT), LAND_HEIGHT - 1);
-    const i = line * LAND_WIDTH + Math.min(column, LAND_WIDTH - 1);
+    // The coast is soft, so that a letter does not switch on and off.
+    const column = wrap(lon / (2 * Math.PI) + 0.5, 1) * LAND_WIDTH - 0.5;
+    const line = (0.5 - lat / Math.PI) * LAND_HEIGHT - 0.5;
+    const west = Math.floor(column);
+    const north = Math.floor(line);
+    const h = column - west;
+    const v = line - north;
+    const ground = step(0.3, 0.7, mix(
+      mix(this.isLand(west, north), this.isLand(west + 1, north), h),
+      mix(this.isLand(west, north + 1), this.isLand(west + 1, north + 1), h),
+      v,
+    ));
     const sun = Math.max((-0.5 * x - 0.45 * y + 0.75 * z) / 1.008, 0);
-    if (!(this.land.charCodeAt(i >> 3) & (128 >> i % 8))) return [0.16 + 0.1 * sun, 0];
     const dusk = (sun - 0.22) / 0.16;
-    return [0.4 + 0.7 * sun, Math.exp(-dusk * dusk)];
+    return [mix(0.17 + 0.12 * sun, 0.4 + 0.7 * sun, ground), ground * Math.exp(-dusk * dusk)];
+  }
+
+  private isLand(column: number, line: number) {
+    const i = Math.min(Math.max(line, 0), LAND_HEIGHT - 1) * LAND_WIDTH + wrap(column, LAND_WIDTH);
+    return this.land.charCodeAt(i >> 3) & (128 >> i % 8) ? 1 : 0;
   }
 
   draw(view: View, flow: Flow) {
@@ -348,6 +379,15 @@ export class Swarm {
     const blend = view.still ? Math.round(view.blend) : view.blend;
     const fade = view.still ? Math.abs(view.blend * 2 - 1) : 1;
     const R = stage.radius;
+    // A change takes almost one screen of scroll, so the match looks that far ahead.
+    if (this.last.from >= 0 && from !== to) {
+      const back = from < this.last.from;
+      if (back && from > 0) this.match(to, from, view, roll - 0.85);
+      else if (!back && (from > this.last.from || (this.last.blend === 0 && view.blend > 0))) {
+        this.match(from, to, view, roll + 0.85);
+      }
+    }
+    this.last = { from, blend: view.blend };
 
     // The lens looks through the page of text, and it follows a pointer that is near.
     const near = pointer.strength * step(1.5, 1.2, Math.hypot(pointer.x - stage.x, pointer.y - stage.y) / R);
@@ -364,15 +404,21 @@ export class Swarm {
       const p = t === 0 ? a : b;
       let { x, y, dx, dy, curve, zoom, light, warm } = p;
       if (t > 0 && t < 1) {
-        // A curved path, in the direction of the orbits.
-        const arc = Math.sin(t * Math.PI) * 0.16;
-        x = mix(a.x, b.x, t) + (b.y - a.y) * arc;
-        y = mix(a.y, b.y, t) - (b.x - a.x) * arc;
+        // All words turn around the shape in one direction, more in the middle than far away.
+        const flight = Math.sin(t * Math.PI);
+        const ox = mix(a.x, b.x, t) - stage.x;
+        const oy = mix(a.y, b.y, t) - stage.y;
+        const twist = (-1.1 * flight) / (1 + (ox * ox + oy * oy) / (R * R * 1.7));
+        const c = Math.cos(twist);
+        const s = Math.sin(twist);
+        const near = 1 + 0.22 * w.depth * flight;
+        x = stage.x + (ox * c - oy * s) * near;
+        y = stage.y + (ox * s + oy * c) * near;
         dx = mix(a.dx, b.dx, t);
         dy = mix(a.dy, b.dy, t);
         curve = mix(a.curve, b.curve, t);
-        zoom = mix(a.zoom, b.zoom, t);
-        light = mix(a.light, b.light, t);
+        zoom = mix(a.zoom, b.zoom, t) * (1 + 0.45 * w.depth * flight);
+        light = mix(a.light, b.light, t) * (1 + (w.depth < 0 ? 0.75 : 0.25) * w.depth * flight);
         warm = mix(a.warm, b.warm, t);
       }
       const orbit = Math.min(w.slots[0].row, ORBITS - 1);
@@ -390,7 +436,16 @@ export class Swarm {
         let glow = light;
         let amber = warm;
         if (globe > 0) {
-          const [day, dusk] = this.earth((globeX + along * zoom - stage.x) / R, (globeY - stage.y) / R, view);
+          const flatX = (globeX + along * zoom - stage.x) / R;
+          const flatY = (globeY - stage.y) / R;
+          const row = Math.sqrt(Math.max(1 - flatY * flatY, 0.0001));
+          const side = Math.min(Math.max(flatX / row, -1), 1);
+          const ballY = round(flatY);
+          const ballX = round(side) * Math.sqrt(1 - ballY * ballY);
+          px += (ballX - flatX) * R * globe;
+          py += (ballY - flatY) * R * globe;
+          size *= mix(1, Math.min(Math.sqrt(roundness(side) * roundness(flatY)), roundness(side) * 1.1), globe);
+          const [day, dusk] = this.earth(ballX, ballY, view);
           // `light` already holds the globe at full light, for its edge.
           const edge = from === 3 ? a.light : b.light;
           glow += (day - 1) * edge * globe;
