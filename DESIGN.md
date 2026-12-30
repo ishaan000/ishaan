@@ -11,29 +11,29 @@ colors:
   amber: "#ffb547"
 typography:
   display:
-    fontFamily: "Familjen Grotesk, Helvetica Neue, sans-serif"
+    fontFamily: "Chakra Petch, Familjen Grotesk, sans-serif"
     fontSize: "clamp(3rem, 7vw, 6rem)"
     fontWeight: 600
     lineHeight: 1.02
-    letterSpacing: "-0.03em"
+    letterSpacing: "-0.02em"
   headline:
-    fontFamily: "Familjen Grotesk, Helvetica Neue, sans-serif"
+    fontFamily: "Chakra Petch, Familjen Grotesk, sans-serif"
     fontSize: "clamp(2.75rem, 6vw, 5.25rem)"
     fontWeight: 600
     lineHeight: 1.02
-    letterSpacing: "-0.03em"
+    letterSpacing: "-0.02em"
   headline-compact:
-    fontFamily: "Familjen Grotesk, Helvetica Neue, sans-serif"
+    fontFamily: "Chakra Petch, Familjen Grotesk, sans-serif"
     fontSize: "2.75rem"
     fontWeight: 600
     lineHeight: 1.02
-    letterSpacing: "-0.03em"
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: "Familjen Grotesk, Helvetica Neue, sans-serif"
+    fontFamily: "Chakra Petch, Familjen Grotesk, sans-serif"
     fontSize: "clamp(1.75rem, 3.2vw, 2.75rem)"
     fontWeight: 600
     lineHeight: 1.02
-    letterSpacing: "-0.03em"
+    letterSpacing: "-0.02em"
   email:
     fontFamily: "Familjen Grotesk, Helvetica Neue, sans-serif"
     fontSize: "clamp(1.4rem, 3vw, 2.5rem)"
@@ -103,13 +103,17 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 - **Ice:** Main text and the brightest letters.
 - **Amber:** Buttons, email link, open jobs, and the human voice in the field.
 
+**The One Sky Rule.** Each scene has one cool color in the field: night blue (first screen, Experience), violet (Medha), forest green (Seeker), aurora blue (Footprint AI), dusk pink (Contact). Amber is the same in all scenes.
+
+**The Quiet Field Rule.** The words bend softly near the pointer and settle in about a second. They do not bend behind text. No rain, flashes, click effects, or color trails.
+
 **The Light Is Letters Rule.** All light in the background comes from glyphs. No gradients, glow shadows, or blur.
 
 **The Amber Speaks Rule.** Amber marks a person or an action: the human voice, buttons, the email, and an open job. Nothing else is amber.
 
 ## Typography
 
-**Reading font:** Familjen Grotesk. **Field font:** Martian Mono, only inside the canvas.
+**Heading font:** Chakra Petch 600, for section, project, and company names. **Reading font:** Familjen Grotesk. **Field font:** Martian Mono, only inside the canvas.
 
 - **Display:** The name.
 - **Headline:** Section and project names.

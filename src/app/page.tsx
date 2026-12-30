@@ -32,7 +32,7 @@ export default function Home() {
       <header className="hero" data-scene={0}>
         <div data-calm>
           <h1>Ishaan Bhalla</h1>
-          <p>I build AI that picks up the phone.</p>
+          <p>I build AI agents that talk, listen, and get work done.</p>
         </div>
       </header>
 

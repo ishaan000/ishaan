@@ -6,6 +6,8 @@ void main() { gl_Position = vec4(position, 0.0, 1.0); }
 /**
  * The page is a grid of cells. Each cell shows one letter from a stream of words.
  * A scene gives each cell a light level (x) and a warmth (y). Light picks the color.
+ * Each scene has its own cool color. Amber is the same in all of them.
+ * The pointer pushes a fluid (see flow.ts) that softly bends the letters.
  * Scenes: 0 conversation, 1 speaking ring, 2 lens, 3 Earth, 4 quiet, 5 signal.
  */
 export const FRAGMENT = `
@@ -28,6 +30,8 @@ uniform float wordCount;
 uniform sampler2D glyphs;
 uniform sampler2D words;
 uniform sampler2D land;
+uniform sampler2D flow;
+uniform vec2 flowSpan;
 
 const float PI = 3.14159265;
 
@@ -44,28 +48,35 @@ float noise(vec2 p) {
 }
 float bell(float x) { return exp(-x * x); }
 
+// 0 behind the text, 1 where the field is free to move.
+float freeArea(float id, vec2 c) {
+  if (id < 0.5) return smoothstep(0.8, 1.35, length((c - calm.xy) / max(calm.zw, 1.0)));
+  if (id < 3.5) return mix(smoothstep(0.38, 0.52, c.x / size.x), smoothstep(0.62, 0.5, c.y / size.y), narrow);
+  return 0.0;
+}
+
 vec2 conversation(vec2 c) {
   float u = c.x / size.x;
   float y = c.y / size.y - 0.48;
   float waves = mix(1.0, 0.5, narrow);
   // The two voices take turns.
-  float turn = 0.5 + 0.5 * sin(time * 0.55 + u * 2.2);
+  float turn = 0.5 + 0.5 * sin(time * 0.35 + u * 2.2);
   float person = smoothstep(0.3, 0.7, turn);
   float light = 0.0, warm = 0.0;
   for (int i = 0; i < 9; i++) {
     float k = float(i);
     float isPerson = i < 4 ? 1.0 : 0.0;
     float loud = mix(1.0 - person, person, isPerson);
-    float speech = 0.62 + 0.38 * sin(time * 2.1 + k * 1.7 + u * 9.0) * sin(time * 1.3 + u * 5.0);
+    float speech = 0.62 + 0.38 * sin(time * 1.2 + k * 1.7 + u * 9.0) * sin(time * 0.75 + u * 5.0);
     float reach = (0.50 - 0.032 * k) * (0.35 + 0.65 * loud * speech) * (0.55 + 0.45 * sin(u * PI));
-    float path = reach * sin(u * PI * waves * (2.6 + 0.37 * k) + k * 0.7 + time * (0.35 + 0.05 * k));
+    float path = reach * sin(u * PI * waves * (2.6 + 0.37 * k) + k * 0.7 + time * (0.21 + 0.03 * k));
     float glow = bell((y - path) / (0.012 + reach * 0.075)) * (0.4 + 0.75 * loud);
     light += glow;
     warm += glow * isPerson;
   }
   float haze = 0.16 * noise(vec2(u * 7.0 - time * 0.12, y * 9.0 + time * 0.05)) * bell(y / 0.42);
-  float away = length((c - calm.xy) / max(calm.zw, 1.0));
-  return vec2((light * 0.85 + haze) * smoothstep(0.8, 1.35, away), warm / max(light, 0.001));
+  light = light * 0.85 + haze;
+  return vec2(light, warm / max(light, 0.001));
 }
 
 vec2 ring(vec2 c) {
@@ -132,8 +143,23 @@ vec2 scene(float id, vec2 c, float inLens) {
   return signal(c);
 }
 
+// The cool color of each scene: night, violet, forest, aurora, night, dusk.
+void sky(float id, out vec3 deep, out vec3 mid) {
+  if (id < 0.5) { deep = vec3(0.13, 0.18, 0.44); mid = vec3(0.37, 0.49, 1.0); }
+  else if (id < 1.5) { deep = vec3(0.24, 0.11, 0.46); mid = vec3(0.70, 0.36, 1.0); }
+  else if (id < 2.5) { deep = vec3(0.04, 0.25, 0.29); mid = vec3(0.10, 0.84, 0.62); }
+  else if (id < 3.5) { deep = vec3(0.07, 0.21, 0.45); mid = vec3(0.16, 0.74, 0.96); }
+  else if (id < 4.5) { deep = vec3(0.13, 0.18, 0.44); mid = vec3(0.37, 0.49, 1.0); }
+  else { deep = vec3(0.30, 0.12, 0.38); mid = vec3(0.95, 0.38, 0.66); }
+}
+
 void main() {
   vec2 p = vec2(gl_FragCoord.x / ratio, size.y - gl_FragCoord.y / ratio);
+
+  float room = mix(freeArea(sceneA, p + vec2(0.0, sceneA < 0.5 ? blend * travel : 0.0)), freeArea(sceneB, p), blend);
+  vec2 push = (texture2D(flow, p / flowSpan).xy * 255.0 - 128.0) / 127.0;
+  vec2 bend = push * abs(push) * mix(40.0, 18.0, narrow);
+  vec2 q = p - bend * room * smoothstep(0.35, 1.0, intro);
 
   // Letters inside the lens are larger.
   float lensOn = max(sceneA == 2.0 ? 1.0 - blend : 0.0, sceneB == 2.0 ? blend : 0.0);
@@ -144,39 +170,40 @@ void main() {
   float inLens = step(length(p - lens), stage.z * 0.42 * smoothstep(0.4, 1.0, lensOn));
   vec2 grid = mix(cell, cell * 2.25, inLens);
   vec2 origin = mix(vec2(0.0), lens - grid * 0.5, inLens);
-  vec2 id = floor((p - origin) / grid);
-  vec2 local = (p - origin) / grid - id;
+  vec2 at = mix(q, p, inLens);
+  vec2 id = floor((at - origin) / grid);
+  vec2 local = (at - origin) / grid - id;
   vec2 c = origin + (id + 0.5) * grid;
-
-  // The pointer pushes the light away.
-  vec2 gap = c - pointer.xy;
-  float touch = pointer.z * bell(length(gap) / 130.0);
-  vec2 bent = c - normalize(gap + 0.001) * 55.0 * touch * (1.0 - inLens);
 
   // The change starts on the side of the text, in soft patches.
   float order = 0.6 * mix(c.x / size.x, 1.0 - c.y / size.y, narrow) + 0.4 * noise(c / 95.0);
   float part = smoothstep(order * 0.6, order * 0.6 + 0.4, blend);
-  vec2 from = part < 1.0 ? scene(sceneA, bent + leave, inLens) : vec2(0.0);
-  vec2 to = part > 0.0 ? scene(sceneB, bent + enter, inLens) : vec2(0.0);
+  vec2 from = part < 1.0 ? scene(sceneA, c + leave, inLens) : vec2(0.0);
+  vec2 to = part > 0.0 ? scene(sceneB, c + enter, inLens) : vec2(0.0);
   vec2 lit = vec2(mix(from.x, to.x, part), mix(from.y * from.x, to.y * to.x, part) / max(mix(from.x, to.x, part), 0.001));
-  lit.x += 0.12 * touch * (1.0 - inLens);
+  // The text stays clear on the first screen, also while the letters bend.
+  float hero = mix(sceneA < 0.5 ? 1.0 : 0.0, sceneB < 0.5 ? 1.0 : 0.0, blend);
+  lit.x *= mix(1.0, room, hero);
   lit.x *= smoothstep(0.0, 0.25, intro * 1.4 - abs(c.x / size.x - 0.5) * 2.0 - hash(id + 7.0) * 0.15);
 
   // Each row of words flows at its own speed.
   float speed = 1.2 + 2.6 * hash(vec2(id.y, 3.0));
   vec2 word = id + inLens * floor(lens / grid);
-  float column = word.x + floor((time + roll * 7.0) * speed * (1.0 - inLens));
+  float column = word.x + floor((time * 0.55 + roll * 7.0) * speed * (1.0 - inLens));
   float code = floor(texture2D(words, vec2(fract((column + 0.5) / wordCount), fract((word.y + 0.5) / 64.0))).r * 255.0 + 0.5);
   vec2 slot = vec2(mod(code, 16.0), floor(code / 16.0));
   float ink = texture2D(glyphs, (slot + clamp(local, 0.02, 0.98)) / vec2(16.0, 6.0)).r;
 
   vec3 night = vec3(0.027, 0.043, 0.141);
-  vec3 deep = vec3(0.13, 0.18, 0.44);
-  vec3 blue = vec3(0.37, 0.49, 1.0);
+  vec3 deep, mid, deepB, midB;
+  sky(sceneA, deep, mid);
+  sky(sceneB, deepB, midB);
+  deep = mix(deep, deepB, part);
+  mid = mix(mid, midB, part);
   vec3 white = vec3(0.93, 0.95, 1.0);
   vec3 amber = vec3(1.0, 0.71, 0.28);
   float i = clamp(lit.x, 0.0, 1.0);
-  vec3 cool = mix(mix(deep, blue, smoothstep(0.1, 0.45, i)), white, smoothstep(0.5, 0.95, i));
+  vec3 cool = mix(mix(deep, mid, smoothstep(0.1, 0.45, i)), white, smoothstep(0.5, 0.95, i));
   vec3 warm = mix(deep, amber, smoothstep(0.1, 0.5, i));
   vec3 color = mix(cool, warm, smoothstep(0.35, 0.65, lit.y));
   gl_FragColor = vec4(mix(night, color, ink * smoothstep(0.02, 0.14, i)), 1.0);

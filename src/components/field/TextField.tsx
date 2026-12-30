@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Flow } from "./flow";
 import { LAND_BITS, LAND_HEIGHT, LAND_WIDTH } from "./land";
 import { FRAGMENT, VERTEX } from "./shader";
 
 const WORDS =
   "Medha answers questions about my experience . Seeker finds the job . Footprint AI tracks your carbon . " +
   "voice in . voice out . sub-500ms . LiveKit . Twilio . SIP trunk . Langfuse . trace . token . turn . eval . prompt . " +
-  "Hamming.ai . ElevenLabs . Cartesia . Retell . agent . MCP . Claude . 35+ clinics . 10K calls a day . ";
+  "Hamming.ai . ElevenLabs . Cartesia . Retell . agent . MCP . Claude . 35+ clinics . 10K calls a day . " +
+  "rain . thunder . long hikes . open sky . solitude . community . ";
 
 // One full loop of the words, so that the stream never breaks a word.
 const TEXT_WIDTH = WORDS.length;
@@ -96,6 +98,7 @@ export function TextField() {
       size: at("size"), ratio: at("ratio"), cell: at("cell"), time: at("time"), intro: at("intro"),
       pointer: at("pointer"), calm: at("calm"), stage: at("stage"), narrow: at("narrow"),
       sceneA: at("sceneA"), sceneB: at("sceneB"), blend: at("blend"), travel: at("travel"), roll: at("roll"),
+      flowSpan: at("flowSpan"),
     };
     const texture = (unit: number, name: string, filter: number) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -113,6 +116,7 @@ export function TextField() {
     bytes(TEXT_WIDTH, TEXT_HEIGHT, wordTexture());
     texture(2, "land", gl.LINEAR);
     bytes(LAND_WIDTH, LAND_HEIGHT, landTexture());
+    texture(3, "flow", gl.LINEAR);
     texture(0, "glyphs", gl.LINEAR);
 
     const font = getComputedStyle(canvas).fontFamily;
@@ -120,6 +124,7 @@ export function TextField() {
     const calm = document.querySelector<HTMLElement>("[data-calm]");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pointer = { x: 0, y: 0, strength: 0, tx: 0, ty: 0, target: 0 };
+    let flow = new Flow(1, 1);
     let width = 0;
     let height = 0;
     let travel = 0;
@@ -149,6 +154,15 @@ export function TextField() {
       if (narrow) gl.uniform3f(u.stage, width / 2, height * 0.33, Math.min(width * 0.42, height * 0.22));
       else gl.uniform3f(u.stage, width * 0.69, height * 0.53, Math.min(width * 0.27, height * 0.4));
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, glyphSheet(font, cell, ratio * 2));
+      flow = new Flow(width, height);
+      gl.uniform2f(u.flowSpan, ...flow.span);
+      sendFlow();
+    };
+
+    const sendFlow = () => {
+      gl.activeTexture(gl.TEXTURE3);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, flow.columns, flow.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow.bytes);
+      gl.activeTexture(gl.TEXTURE0);
     };
 
     /** Two neighboring scenes blend while the next section comes into view. */
@@ -178,8 +192,8 @@ export function TextField() {
           box.left + box.width / 2,
           // The first scene travels up as it leaves, so the clear area compensates.
           box.top + box.height / 2 + (current === 0 ? blend * travel : 0),
-          box.width * (width <= 860 ? 0.64 : 0.56),
-          box.height * 0.72,
+          box.width * (width <= 860 ? 0.64 : 0.68),
+          box.height * (width <= 860 ? 0.72 : 0.85),
         );
       }
       gl.uniform1f(u.time, time);
@@ -200,6 +214,8 @@ export function TextField() {
       pointer.x += (pointer.tx - pointer.x) * ease;
       pointer.y += (pointer.ty - pointer.y) * ease;
       pointer.strength += (pointer.target - pointer.strength) * ease;
+      flow.step(delta);
+      sendFlow();
       const follow = 1 - Math.exp(-delta * 14);
       place += (scrollPlace() - place) * follow;
       roll += (window.scrollY / height - roll) * follow;
@@ -230,8 +246,19 @@ export function TextField() {
       resize();
       still();
     };
+    let hand: { x: number; y: number; at: number } | null = null;
+    const stir = (x: number, y: number, at: number) => {
+      if (reduced.matches) return;
+      if (hand && at - hand.at < 120) flow.push(hand.x, hand.y, x, y, (at - hand.at) / 1000);
+      hand = { x, y, at };
+    };
+    const onTouch = (event: TouchEvent) => {
+      if (event.type === "touchstart") hand = null;
+      stir(event.touches[0].clientX, event.touches[0].clientY, event.timeStamp);
+    };
     const onMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
+      stir(event.clientX, event.clientY, event.timeStamp);
       pointer.tx = event.clientX;
       pointer.ty = event.clientY;
       if (pointer.target === 0 && pointer.strength < 0.05) {
@@ -253,6 +280,8 @@ export function TextField() {
     });
     window.addEventListener("scroll", still, { passive: true });
     window.addEventListener("pointermove", onMove);
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     reduced.addEventListener("change", start);
     return () => {
@@ -261,6 +290,8 @@ export function TextField() {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", still);
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       reduced.removeEventListener("change", start);
     };

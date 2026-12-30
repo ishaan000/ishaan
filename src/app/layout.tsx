@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Familjen_Grotesk, Martian_Mono } from "next/font/google";
+import { Chakra_Petch, Familjen_Grotesk, Martian_Mono } from "next/font/google";
 import "./globals.css";
 
 const familjen = Familjen_Grotesk({ subsets: ["latin"], variable: "--font-familjen" });
+const chakra = Chakra_Petch({ subsets: ["latin"], weight: "600", variable: "--font-chakra" });
 const martian = Martian_Mono({ subsets: ["latin"], variable: "--font-martian" });
 
 const title = "Ishaan Bhalla | Voice AI and agentic systems";
@@ -23,7 +24,7 @@ export const viewport: Viewport = { themeColor: "#070b24" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${familjen.variable} ${martian.variable}`}>
+    <html lang="en" className={`${familjen.variable} ${chakra.variable} ${martian.variable}`}>
       <body>{children}</body>
     </html>
   );
