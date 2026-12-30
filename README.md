@@ -1,65 +1,64 @@
-# Ishaan Bhalla - Personal Portfolio
+# Ishaan Bhalla: portfolio
 
-A modern, responsive portfolio website built with Next.js and TypeScript, showcasing my professional experience, projects, and skills as a Full-Stack Engineer.
+My portfolio site: [ishaan-pi.vercel.app](https://ishaan-pi.vercel.app).
 
-## 🛠️ Built With
+- **One moving field of words.** A single WebGL scene runs through the whole page and changes its shape as you scroll.
+- **Viki, a voice agent.** She answers questions about my work and books a call with me.
+- **A calendar on the page.** It reads open times from Calendly and books the call without leaving the site.
 
-- [Next.js](https://nextjs.org) - React framework
-- [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
-- [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
-- [Framer Motion](https://www.framer.com/motion/) - Animation library
+## Built with
 
-## 🔧 Getting Started
+- [Next.js](https://nextjs.org), React and TypeScript
+- [Tailwind CSS](https://tailwindcss.com) and CSS scroll-driven animations
+- WebGL for the words, [Lenis](https://lenis.dev) for the scroll
+- [ElevenLabs Agents](https://elevenlabs.io/docs/eleven-agents/overview) for Viki
+- [Calendly API](https://developer.calendly.com) for bookings, Nodemailer for the contact form
 
-### Prerequisites
+## Run it
 
-- Node.js (v18 or newer)
-- npm, yarn, or bun
+You need Node.js 22 or newer.
 
-### Installation
+```bash
+git clone https://github.com/ishaan000/ishaan.git
+cd ishaan
+npm install
+npm run dev
+```
 
-1. Clone the repository
+Open [http://localhost:3000](http://localhost:3000).
 
-   ```bash
-   git clone https://github.com/ishaan000/ishaan.git
-   cd ishaan
-   ```
+### Keys
 
-2. Install dependencies
+The page opens without keys. Each key turns on one feature. Put them in a `.env` file, which git ignores.
 
-   ```bash
-   npm install
-   # or
-   yarn install
-   # or
-   bun install
-   ```
+| Name | Used for | Without it |
+| --- | --- | --- |
+| `CALENDLY_TOKEN` | Open times and bookings | The window shows Calendly's own calendar |
+| `ELEVENLABS_API_KEY` | Calls with Viki | The page says that Viki is not available |
+| `EMAIL_USER`, `EMAIL_PASSWORD` | Contact form | The form shows an error and the email address |
 
-3. Run the development server
+## Where things are
 
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   # or
-   bun dev
-   ```
+| Path | What it holds |
+| --- | --- |
+| `src/lib/content.ts` | Experience, skills, projects and links |
+| `src/app/page.tsx` | The sections of the page |
+| `src/components/field/` | The moving words |
+| `src/components/Assistant.tsx` | The call with Viki |
+| `src/components/CallDialog.tsx` | The calendar and the booking form |
+| `scripts/assistant.mjs` | Viki's voice, instructions and tools |
+| `src/app/api/` | Server routes for the contact form, bookings and Viki |
 
-4. Open [http://localhost:3000](http://localhost:3000) with your browser to see the result
+## Change Viki
 
-## 📝 Customization
+Edit `scripts/assistant.mjs` or `src/lib/content.ts`, then run:
 
-To customize this portfolio for your own use:
+```bash
+npm run assistant
+```
 
-1. Update the personal information in the section components
-2. Replace `/public/profile.jpeg` with your own profile picture
-3. Modify the project data in `ProjectsSection.tsx`
-4. Update skills and experience sections with your own information
+This updates the live agent in ElevenLabs at once, also for the production site. To use the code with your own account, clear the `id` of `ASSISTANT` in `src/lib/content.ts`. The command then creates a new agent and prints its id, which goes back into that file.
 
-## 🚀 Deployment
+## Deploy
 
-This portfolio is optimized for deployment on [Vercel](https://vercel.com), but can be deployed on any platform that supports Next.js applications.
-
----
-
-Built with ❤️ by Ishaan Bhalla
+Vercel builds each push to a branch as a preview, and each merge to `main` as production. Add the keys in the Vercel project settings.
