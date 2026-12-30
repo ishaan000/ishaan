@@ -1,4 +1,5 @@
 import type { Flow } from "./flow";
+import type { Call } from "@/lib/voice";
 import { LAND_BITS, LAND_HEIGHT, LAND_WIDTH } from "./land";
 
 /**
@@ -66,6 +67,27 @@ void main() {
 
 /** A place in one shape: the row or ring, the position along it, and the size of the letters. */
 type Slot = { row: number; along: number; zoom: number };
+// The light that the voice ring throws on the night behind it. The grain hides the steps of color.
+const GLOW_VERTEX = `
+attribute vec2 corner;
+void main() { gl_Position = vec4(corner, 0.0, 1.0); }
+`;
+const GLOW_FRAGMENT = `
+precision highp float;
+uniform vec4 ring;
+uniform vec4 color;
+uniform vec4 clear;
+void main() {
+  vec2 at = vec2(gl_FragCoord.x, ring.w - gl_FragCoord.y);
+  float d = length(at - ring.xy) / ring.z;
+  float body = exp(-pow((d - 0.7) / 0.34, 2.0));
+  float edge = mix(at.x, at.y, clear.z);
+  float free = clamp((edge - clear.x) / (clear.y - clear.x), 0.0, 1.0);
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  gl_FragColor = vec4(color.rgb, max(color.a * body * free * free * (3.0 - 2.0 * free) + grain / 160.0 * step(0.004, body), 0.0));
+}
+`;
+
 type Word = { text: string; warm: number; slots: Slot[]; x: number; y: number; delay: number; depth: number };
 type Row = { at: number; length: number };
 /** `curve` bends a word along its ring. */
@@ -90,6 +112,10 @@ export type View = {
   stage: { x: number; y: number; radius: number };
   letter: [number, number];
   pointer: { x: number; y: number; strength: number };
+  /** The call with the voice agent. */
+  call: Call;
+  /** How complete the voice ring is. Its glow follows this. */
+  ring: number;
 };
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -108,6 +134,8 @@ const FLOATS = 7;
 export class Swarm {
   private readonly program: WebGLProgram;
   private readonly buffer: WebGLBuffer;
+  private readonly glow: WebGLProgram;
+  private readonly corners: WebGLBuffer;
   private readonly land: string;
   private words: Word[] = [];
   private rows: Row[][] = [];
@@ -123,10 +151,18 @@ export class Swarm {
     private readonly gl: WebGLRenderingContext,
     compile: (type: number, source: string) => WebGLShader,
   ) {
-    this.program = gl.createProgram()!;
-    gl.attachShader(this.program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(this.program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(this.program);
+    const link = (vertex: string, fragment: string) => {
+      const program = gl.createProgram()!;
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
+      gl.linkProgram(program);
+      return program;
+    };
+    this.program = link(VERTEX, FRAGMENT);
+    this.glow = link(GLOW_VERTEX, GLOW_FRAGMENT);
+    this.corners = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     this.buffer = gl.createBuffer()!;
     this.land = atob(LAND_BITS);
   }
@@ -269,7 +305,7 @@ export class Swarm {
   /** Puts a word on an ellipse. The word leans along the curve, and it stays upright. */
   private place(scene: number, w: Word, view: View, out: Pose) {
     const slot = w.slots[scene];
-    const { time, roll, stage, name } = view;
+    const { time, roll, stage, name, call } = view;
     out.warm = 0;
     out.dx = 1;
     out.dy = 0;
@@ -304,7 +340,9 @@ export class Swarm {
     } else if (scene === 1) {
       const { at, length } = this.rows[1][slot.row];
       const angle = ((slot.along - this.drift(1, slot.row, time, roll)) / length) * Math.PI * 2;
-      const loud = 0.6 + 0.4 * Math.sin(time * 1.3) * Math.sin(time * 0.55 + 1);
+      // Without a call the ring moves on its own. In a call it moves with the real sound.
+      const idle = 0.6 + 0.4 * Math.sin(time * 1.3) * Math.sin(time * 0.55 + 1);
+      const loud = mix(idle, 0.12 + 1.7 * call.loud, call.on);
       const voice = 0.6 * Math.sin(angle * 5 + time * 1.1) + 0.4 * Math.sin(angle * 3 - time * 1.5);
       const r = at * (1 + 0.075 * voice * loud);
       const c = Math.cos(angle);
@@ -318,8 +356,8 @@ export class Swarm {
       out.curve = turn / r;
       // The voice leaves the center in rings.
       const wave = 0.5 + 0.5 * Math.sin(slot.row * 0.95 - time * 1.7 + voice * 1.3);
-      out.light = 0.16 + 0.84 * wave * wave * mix(0.65, 1, loud) * (1 - (0.35 * slot.row) / this.rows[1].length);
-      out.warm = slot.row < 3 ? 1 : 0;
+      out.light = 0.16 + 0.84 * wave * wave * mix(0.65, 1, Math.min(loud, 1.2)) * (1 - (0.35 * slot.row) / this.rows[1].length);
+      out.warm = mix(slot.row < 3 ? 1 : 0, call.visitor, call.on);
     } else {
       const { at, length } = this.rows[scene][slot.row];
       const along = wrap(slot.along - this.drift(scene, slot.row, time, roll), length);
@@ -510,6 +548,9 @@ export class Swarm {
 
     gl.clearColor(0.027, 0.043, 0.141, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    this.drawGlow(view);
     gl.useProgram(this.program);
     gl.uniform2f(gl.getUniformLocation(this.program, "size"), width, height);
     gl.uniform3fv(gl.getUniformLocation(this.program, "sky"), [...SKY[from], ...SKY[to]]);
@@ -522,8 +563,26 @@ export class Swarm {
       gl.vertexAttribPointer(location, count, gl.FLOAT, false, FLOATS * 4, offset);
       offset += count * 4;
     }
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, n / FLOATS);
+  }
+
+  private drawGlow({ width, height, narrow, stage, time, ring, call, still }: View) {
+    if (ring < 0.01) return;
+    const { gl, glow } = this;
+    const ratio = gl.drawingBufferWidth / width;
+    const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin(time * 0.9);
+    const power = mix(0.08 + 0.03 * breath, 0.07 + 0.14 * call.loud, call.on) * ring * ring;
+    const amber = call.visitor * call.on;
+    gl.useProgram(glow);
+    gl.uniform4f(gl.getUniformLocation(glow, "ring"), stage.x * ratio, stage.y * ratio, stage.radius * ratio, height * ratio);
+    gl.uniform4f(gl.getUniformLocation(glow, "color"), mix(0.5, 0.95, amber), mix(0.27, 0.6, amber), mix(0.95, 0.24, amber), power);
+    // The text has no light behind it: below the ring on a phone, to the left on a large screen.
+    if (narrow) gl.uniform4f(gl.getUniformLocation(glow, "clear"), height * 0.6 * ratio, height * 0.42 * ratio, 1, 0);
+    else gl.uniform4f(gl.getUniformLocation(glow, "clear"), width * 0.36 * ratio, width * 0.54 * ratio, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
+    const corner = gl.getAttribLocation(glow, "corner");
+    gl.enableVertexAttribArray(corner);
+    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

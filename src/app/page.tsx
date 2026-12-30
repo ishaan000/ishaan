@@ -1,14 +1,14 @@
 import Image from "next/image";
+import { Assistant } from "@/components/Assistant";
 import { CallDialog } from "@/components/CallDialog";
 import { ContactForm } from "@/components/ContactForm";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { TextField } from "@/components/field/TextField";
 import {
-  CALL, education, EMAIL, experience, footprint, GITHUB, LINKEDIN, medha, type Project, seeker, skills, SOURCE,
+  ASSISTANT, CALL, education, EMAIL, experience, footprint, GITHUB, LINKEDIN, type Project, seeker, skills, SOURCE,
 } from "@/lib/content";
 
 const projects: { id: string; scene: number; project: Project }[] = [
-  { id: "medha", scene: 1, project: medha },
   { id: "seeker", scene: 2, project: seeker },
   { id: "footprint", scene: 3, project: footprint },
 ];
@@ -22,10 +22,11 @@ export default function Home() {
       <TextField />
       <nav className="nav" aria-label="Main">
         <a className="home" href="#top">Ishaan Bhalla</a>
-        <a href="#medha">Projects</a>
-        <a href="#experience">Experience</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
+        <a className="wide" href="#talk">{ASSISTANT.name}</a>
+        <a href="#seeker">Projects</a>
+        <a className="last" href="#experience">Experience</a>
+        <a className="wide" href="#about">About</a>
+        <a className="wide" href="#contact">Contact</a>
         <a className="button" href={CALL} {...external} data-book>Book a call</a>
       </nav>
 
@@ -37,10 +38,14 @@ export default function Home() {
       </header>
 
       <main>
-        {projects.map(({ id, scene, project }) => (
+        <section className="project" id="talk" data-scene={1}>
+          <Assistant />
+        </section>
+        {projects.map(({ id, scene, project }, i) => (
           <section className="project" id={id} key={id} data-scene={scene}>
             <div>
-              <h2>{project.title}</h2>
+              {i === 0 && <h2>Projects</h2>}
+              <h3>{project.title}</h3>
               <p className="lead">{project.about}</p>
               <p className="dim">{project.tech.join(", ")}</p>
               <p className="links">
@@ -124,6 +129,9 @@ export default function Home() {
             <span>© {new Date().getFullYear()} Ishaan Bhalla, San Francisco</span>
             <a className="text-link" href={SOURCE} {...external}>Source code of this site</a>
             <a className="text-link" href="#top">Back to top</a>
+            <p className="dim">
+              {ASSISTANT.name} is an AI. ElevenLabs and its AI providers process your call with her. The transcript stays for 30 days. The audio is not kept.
+            </p>
           </footer>
         </section>
       </main>

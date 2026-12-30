@@ -3,6 +3,11 @@ export const CALL = "https://calendly.com/ibhalla1998/lets-talk-about-your-app";
 export const GITHUB = "https://github.com/ishaan000";
 export const LINKEDIN = "https://linkedin.com/in/ishaan-bhalla";
 export const SOURCE = "https://github.com/ishaan000/ishaan";
+/**
+ * The voice agent that visitors talk to. scripts/assistant.mjs updates it, so run
+ * `npm run assistant` after a change here. The id is public. The API key is not.
+ */
+export const ASSISTANT = { name: "Viki", id: "agent_3701mb30d9xbej4bj3cyn4m4gg57" };
 
 export const experience = [
   {
@@ -89,15 +94,6 @@ export interface Project {
   source: string;
 }
 
-export const medha: Project = {
-  title: "Medha",
-  kind: "AI voice agent",
-  about: "Talk to Medha instead of reading my resume. It answers questions about my experience and performs tasks.",
-  tech: ["Next.js", "ElevenLabs", "TypeScript", "Tailwind CSS"],
-  demo: "https://agentic-assistant.vercel.app/",
-  source: "https://github.com/ishaan000/agentic-assistant",
-};
-
 export const seeker: Project = {
   title: "Seeker",
   kind: "AI job search assistant",
@@ -114,9 +110,3 @@ export const footprint: Project = {
   demo: "https://footprint-ai.vercel.app/",
   source: "https://github.com/ishaan000/footprint-ai",
 };
-
-/**
- * The voice agent that visitors talk to. scripts/assistant.mjs updates it, so run
- * `npm run assistant` after a change here. The id is public. The API key is not.
- */
-export const ASSISTANT = { name: "Viki", id: "agent_3701mb30d9xbej4bj3cyn4m4gg57" };

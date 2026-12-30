@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Flow } from "./flow";
 import { Swarm } from "./swarm";
+import { type Call, hear, ring } from "@/lib/voice";
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type)!;
@@ -62,6 +63,7 @@ export function TextField() {
     const calm = document.querySelector<HTMLElement>("[data-calm]");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pointer = { x: 0, y: 0, strength: 0, tx: 0, ty: 0, target: 0 };
+    const call: Call = { on: 0, loud: 0, visitor: 0 };
     let flow = new Flow(1, 1);
     let width = 0;
     let height = 0;
@@ -111,15 +113,20 @@ export function TextField() {
       const current = Math.floor(place);
       const next = Math.min(current + 1, sections.length - 1);
       const box = calm.getBoundingClientRect();
+      const scenes = [Number(sections[current].dataset.scene), Number(sections[next].dataset.scene)];
+      const blend = place - current;
+      [ring.x, ring.y, ring.radius] = stage;
+      ring.near = (scenes[0] === 1 ? 1 - blend : 0) + (scenes[1] === 1 && next !== current ? blend : 0);
       swarm.draw(
         {
-          width, height, time, roll, intro, letter, pointer,
+          width, height, time, roll, intro, letter, pointer, call,
           narrow: width <= 860,
           still: reduced.matches,
-          from: Number(sections[current].dataset.scene),
-          to: Number(sections[next].dataset.scene),
-          blend: place - current,
-          textTop: (sections[next].querySelector("h2") ?? sections[next]).getBoundingClientRect().top,
+          from: scenes[0],
+          to: scenes[1],
+          blend,
+          ring: ring.near,
+          textTop: (sections[next].querySelector("h2, h3") ?? sections[next]).getBoundingClientRect().top,
           name: { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height },
           stage: { x: stage[0], y: stage[1], radius: stage[2] },
         },
@@ -139,6 +146,7 @@ export function TextField() {
       pointer.y += (pointer.ty - pointer.y) * ease;
       pointer.strength += (pointer.target - pointer.strength) * ease;
       flow.step(delta);
+      hear(call, delta);
       const follow = 1 - Math.exp(-delta * 14);
       const goal = scrollPlace();
       place = Math.abs(goal - place) < 0.0005 ? goal : place + (goal - place) * follow;
