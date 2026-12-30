@@ -1,8 +1,11 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Booking, Month } from "@/lib/calendly";
 import { CALL, EMAIL } from "@/lib/content";
+import { desk } from "@/lib/desk";
+import { inCall } from "@/lib/voice";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -14,6 +17,14 @@ const dayOf = (time: string | number, timeZone: string) =>
   new Date(time).toLocaleDateString("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 const hourOf = (time: string, timeZone: string) =>
   new Date(time).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" });
+const longDay = (day: string) => nameDay(day, { weekday: "long", month: "long", day: "numeric" });
+/** "14:30", "2:30 PM" and "2:30pm" are the same time. */
+const minutesOf = (time: string) => {
+  const [, hour, minute = "0", half] = /^\s*(\d{1,2})(?::(\d{2}))?\s*([ap])?/i.exec(time) ?? [];
+  if (!hour) return -1;
+  const hours = half ? (Number(hour) % 12) + (half.toLowerCase() === "p" ? 12 : 0) : Number(hour);
+  return hours * 60 + Number(minute);
+};
 const addMonths = (month: string, count: number) => {
   const date = utc(`${month}-01`);
   date.setUTCMonth(date.getUTCMonth() + count);
@@ -31,6 +42,7 @@ const daysOf = (month: string) => {
 export function CallDialog() {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [opened, setOpened] = useState(false);
   const [zone, setZone] = useState("UTC");
   const [month, setMonth] = useState("");
@@ -65,11 +77,14 @@ export function CallDialog() {
     setBackup(`${CALL}${path}?embed_type=Inline&embed_domain=${window.location.hostname}`);
   }, []);
 
-  const load = useCallback(async (wanted: string, skipEmpty = 0) => {
+  const load = useCallback(async (wanted: string, skipEmpty = 0): Promise<Month | undefined> => {
     setFailed(false);
     try {
       const response = await fetch(`/api/call?month=${wanted}`);
-      if (response.status === 503) return showBackup();
+      if (response.status === 503) {
+        showBackup();
+        return;
+      }
       if (!response.ok) throw new Error(`Status ${response.status}`);
       const data: Month = await response.json();
       setMonths((known) => ({ ...known, [wanted]: data }));
@@ -79,35 +94,46 @@ export function CallDialog() {
         setMonth(next);
         await load(next, skipEmpty - 1);
       }
+      return data;
     } catch (error) {
       console.error("Error reading the open times:", error);
       setFailed(true);
     }
   }, [showBackup]);
 
+  /** Opens the window empty. In a call the page stays usable, so that the visitor can end the call. */
+  const open = useCallback((beside: boolean) => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      dialog.toggleAttribute("data-beside", beside);
+      if (beside) dialog.show();
+      else dialog.showModal();
+    }
+    const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    setZone(local);
+    setMonth(dayOf(Date.now(), local).slice(0, 7));
+    setMonths({});
+    setDay("");
+    setTime("");
+    setNotice("");
+    setBooking(undefined);
+    setBackup("");
+    setOpened(true);
+  }, []);
+
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (!(event.target instanceof Element) || !event.target.closest("a[data-book]")) return;
       event.preventDefault();
-      ref.current?.showModal();
       // Each visit starts with fresh times.
-      const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const now = dayOf(Date.now(), local).slice(0, 7);
-      setZone(local);
-      setMonth(now);
-      setMonths({});
-      setDay("");
-      setTime("");
-      setNotice("");
-      setBooking(undefined);
-      setBackup("");
-      setOpened(true);
-      void load(now, 2);
+      open(inCall());
+      void load(dayOf(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone).slice(0, 7), 2);
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [load]);
+  }, [load, open]);
 
   const goTo = (next: string) => {
     setMonth(next);
@@ -115,14 +141,17 @@ export function CallDialog() {
     if (!months[next]) void load(next);
   };
   const choose = (next: string) => {
-    setTime(next);
-    setNotice("");
+    // The form must be on the page before the next step fills it.
+    flushSync(() => {
+      setTime(next);
+      setNotice("");
+    });
     title.current?.focus();
   };
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  /** Books the call with the details in the form. The answer is for the voice agent. */
+  const send = async (element: HTMLFormElement): Promise<string> => {
+    const data = new FormData(element);
     const email = String(data.get("email"));
     setSending(true);
     setNotice("");
@@ -139,24 +168,126 @@ export function CallDialog() {
           answers: Object.fromEntries(current.questions.map((q, i) => [q.name, data.get(`answer-${i}`) ?? ""])),
         }),
       });
-      if (response.status === 503) return showBackup(`/${time.replace(".000Z", "Z")}`);
+      if (response.status === 503) {
+        showBackup(`/${time.replace(".000Z", "Z")}`);
+        return "Not booked. The visitor must finish on the Calendly page that is now on the screen.";
+      }
       if (response.status === 409) {
         choose("");
         setNotice("That time is not open now. Pick another time.");
-        return void load(month);
+        void load(month);
+        return "Not booked. Another person took that time. Use find_times again.";
       }
       if (!response.ok) throw new Error(`Status ${response.status}`);
       setBooking({ ...(await response.json()), email });
       title.current?.focus();
+      return `Booked: ${chosen}. Calendly sends the invite to ${email}.`;
     } catch (error) {
       console.error("Error booking the call:", error);
       setNotice(`I cannot confirm this booking. Check your inbox before you try again, or email ${EMAIL}.`);
+      return "Not confirmed. Do not try again. Ask the visitor to check their inbox, or to email Ishaan.";
     } finally {
       setSending(false);
     }
   };
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!sending) void send(event.currentTarget);
+  };
 
   const chosen = time && `${nameDay(dayOf(time, zone), { weekday: "long", month: "long", day: "numeric" })}, ${hourOf(time, zone)}`;
+
+  // The voice agent uses the same window as the visitor, so the visitor sees each step.
+  useEffect(() => {
+    const manual = "The calendar shows Calendly's own page now. The visitor must finish there by hand.";
+    const read = async (wanted: string) => months[wanted] ?? (await load(wanted));
+    const openDays = (data: Month, wanted: string) => {
+      const days = new Map<string, string[]>();
+      for (const slot of data.times) {
+        const key = dayOf(slot, zoneNow);
+        if (key.startsWith(wanted)) days.set(key, [...(days.get(key) ?? []), slot]);
+      }
+      return days;
+    };
+    const visible = ref.current?.open && opened;
+    const zoneNow = visible ? zone : Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const today = () => dayOf(Date.now(), zoneNow);
+    const isDay = (value?: string): value is string =>
+      /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") && !Number.isNaN(utc(value!).getTime());
+
+    desk.current = {
+      findTimes: async ({ day: asked }) => {
+        if (!ref.current?.open || booking) open(true);
+        const now = `Now it is ${longDay(today())}, ${today()}, ${hourOf(new Date().toISOString(), zoneNow)}. The times are in ${zoneNow}.`;
+        const last = addMonths(today().slice(0, 7), 11);
+        const from = isDay(asked) && asked >= today() ? asked : today();
+        let wanted = from.slice(0, 7);
+        if (wanted > last) return `${now} The calendar opens at most a year ahead.`;
+        for (let tries = 0; tries < 3 && wanted <= last; tries++, wanted = addMonths(wanted, 1)) {
+          const data = await read(wanted);
+          if (!data) return "The open times did not load. The visitor can look at the calendar on the screen.";
+          const found = [...openDays(data, wanted)].filter(([key]) => key >= from);
+          if (!found.length) continue;
+          setMonth(wanted);
+          setDay(found[0][0]);
+          setTime("");
+          setNotice("");
+          const exact = found[0][0] === asked;
+          const lines = found.slice(0, exact ? 1 : 3)
+            .map(([key, slots]) => `${longDay(key)} (${key}): ${slots.map((slot) => hourOf(slot, zoneNow)).join(", ")}`);
+          const miss = isDay(asked) && !exact ? `Nothing is open on ${longDay(asked)}. The next open days:` : "Open times:";
+          return `${now} ${miss}\n${lines.join("\n")}`;
+        }
+        return `${now} I found no open time in these months.`;
+      },
+      chooseTime: async ({ day: asked, time: hour }) => {
+        if (backup) return manual;
+        if (!isDay(asked) || !hour) return "Give a day such as 2027-01-05 and a time such as 14:30.";
+        if (!ref.current?.open || booking) open(true);
+        const wanted = asked.slice(0, 7);
+        const data = await read(wanted);
+        const slots = (data && openDays(data, wanted).get(asked)) ?? [];
+        const slot = slots.find((item) => minutesOf(hourOf(item, zoneNow)) === minutesOf(hour));
+        if (!data || !slot) {
+          const rest = slots.map((item) => hourOf(item, zoneNow)).join(", ");
+          return `That time is not open. ${rest ? `Open on that day: ${rest}.` : "Use find_times."}`;
+        }
+        setMonth(wanted);
+        setDay(asked);
+        choose(slot);
+        const needs = data.questions.filter((question) => question.required).map((question) => question.name);
+        return `Selected ${longDay(asked)}, ${hourOf(slot, zoneNow)}, ${data.duration} minutes. The form is on the screen. It needs a name and an email.${needs.length ? ` It also needs: ${needs.join("; ")}.` : ""}`;
+      },
+      fillDetails: (details) => {
+        const element = form.current;
+        if (!element) return backup ? manual : "Choose a time first.";
+        const put = (name: string, value?: string) => {
+          const field = element.elements.namedItem(name);
+          if (value?.trim() && (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) field.value = value.trim();
+          return field && "value" in field ? String(field.value) : "";
+        };
+        const name = put("name", details.name);
+        const email = put("email", details.email?.replace(/\s+/g, "").toLowerCase());
+        const open = current.questions.findIndex((question) => question.type === "text" || question.type === "string");
+        if (open >= 0) put(`answer-${open}`, details.topic);
+        const missing = [...element.elements].filter((field) => field instanceof HTMLElement && "validity" in field && !(field as HTMLInputElement).validity.valid);
+        const gaps = missing.map((field) => element.querySelector(`label[for="${field.id}"]`)?.textContent).filter(Boolean);
+        return `The form shows name "${name}" and email "${email}". ${gaps.length ? `Not complete or not valid: ${gaps.join(", ")}.` : "The form is complete. Read back the time and the email, and ask for a yes before book_call."}`;
+      },
+      bookCall: async () => {
+        if (booking) return `It is booked already: ${chosen}.`;
+        if (backup) return manual;
+        if (sending) return "The booking is on its way. Wait.";
+        const element = form.current;
+        if (!element) return "Not booked. Choose a time first.";
+        if (!element.reportValidity()) return "Not booked. The form is not complete. Use fill_details.";
+        return send(element);
+      },
+    };
+    return () => {
+      desk.current = null;
+    };
+  });
 
   return (
     <dialog
@@ -164,6 +295,7 @@ export function CallDialog() {
       className="call"
       aria-labelledby="call-title"
       data-lenis-prevent
+      onKeyDown={(event) => event.key === "Escape" && ref.current?.close()}
       onClick={(event) => event.target === event.currentTarget && ref.current?.close()}
     >
       <div className="call-panel">
@@ -186,7 +318,7 @@ export function CallDialog() {
             </p>
           </div>
         ) : time ? (
-          <form className="call-form" onSubmit={submit}>
+          <form className="call-form" ref={form} onSubmit={submit}>
             <p className="dim">{current.duration} minutes with Ishaan. {zone.replaceAll("_", " ")}.</p>
             <label htmlFor="call-name">Name</label>
             <input id="call-name" name="name" autoComplete="name" maxLength={200} required />
