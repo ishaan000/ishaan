@@ -83,11 +83,11 @@ components:
 
 **Creative North Star: "The Living Conversation"**
 
-The page is one conversation that never stops. A full-screen field of small letters flows behind the content. Light moves through the letters and forms a voice wave, a speaking ring, a lens, and the Earth.
+The page is one conversation that never stops. One group of words lives behind the content. The same words orbit the name, then form a speaking ring, a page of text under a lens, the Earth, quiet rows, and wide orbits.
 
 **Key Characteristics:**
-- One field behind the whole page
-- Scenes change with scroll
+- One group of words behind the whole page
+- Scroll carries each word from one shape to the next
 - Words come from the real work
 - Large, quiet sans text on top
 
@@ -101,7 +101,7 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 - **Glow:** Mid light in the field, scrollbar.
 - **Mist:** Secondary text.
 - **Ice:** Main text and the brightest letters.
-- **Amber:** Buttons, email link, open jobs, and the human voice in the field.
+- **Amber:** Buttons, email link, open jobs, the project names on the first screen, and the human voice in the field.
 
 **The One Sky Rule.** Each scene has one cool color in the field: night blue (first screen, Experience), violet (Medha), forest green (Seeker), aurora blue (Footprint AI), dusk pink (Contact). Amber is the same in all scenes.
 
@@ -109,7 +109,9 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 
 **The Light Is Letters Rule.** All light in the background comes from glyphs. No gradients, glow shadows, or blur.
 
-**The Amber Speaks Rule.** Amber marks a person or an action: the human voice, buttons, the email, and an open job. Nothing else is amber.
+**The Amber Speaks Rule.** Amber marks a person, a project, or an action: the human voice, the project names on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.
+
+**The Same Words Rule.** A scene never fades out to show another scene. The words fly to their next places. Only reduced motion uses a fade.
 
 ## Typography
 
@@ -124,13 +126,13 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 - **Tagline:** The line below the name.
 - **Body:** All other text.
 
-**The Real Words Rule.** The field shows only words from the real work. No random characters.
+**The Real Words Rule.** The field shows only real words. The first screen shows only tech words and project names. A few personal words, such as "open sky", appear in the later scenes. No random characters.
 
 ## Layout
 
 Project sections are 150svh high. The text stays in place while the scene forms: text at the left and scene at the right on wide screens, scene above text on small screens. Breakpoints: 860px and 520px.
 
-A mouse wheel gives a glide (`src/components/SmoothScroll.tsx`). Trackpads and touch keep direct control. Scenes travel up with the page as they change, and the change starts on the side of the text. One project text leaves while the next arrives, so the text side does not stay empty. On small screens the text changes in place, below the scene. The words, the ring, the lens, and the Earth all move with each scroll movement. Reduced motion turns off all three.
+A mouse wheel gives a glide (`src/components/SmoothScroll.tsx`). Trackpads and touch keep direct control. The shapes stay in place while their words change shape. One project text leaves while the next arrives, so the text side does not stay empty. On small screens the text changes in place, below the scene. All shapes also turn with each scroll movement. Reduced motion turns off the glide, the flight of the words, and the turn.
 
 ## Elevation & Depth
 
@@ -142,7 +144,7 @@ Buttons are pills. Inputs have a small radius. The photo is square. Rules are 1p
 
 ## Components
 
-- **TextField:** signature component, a WebGL canvas in `src/components/field`. A section picks a scene with `data-scene`: 0 conversation, 1 speaking ring, 2 lens, 3 Earth, 4 quiet, 5 signal. `data-calm` marks the block that the first scene keeps clear. Without WebGL, the page shows the plain night ground.
+- **TextField:** signature component, a WebGL canvas in `src/components/field`. A section picks a scene with `data-scene`: 0 orbits, 1 speaking ring, 2 page of text with a lens, 3 Earth, 4 quiet rows, 5 wide orbits. `swarm.ts` gives each word a place in each shape. The idea comes from github.com/ishaan000/reflow. `flow.ts` bends the words near the pointer. `data-calm` marks the block that the first scene keeps clear. Without WebGL, the page shows the plain night ground.
 - **Nav:** fixed night bar with section links and the Book a call button, which opens the call window.
 - **Call window:** a native `dialog` with the site's own calendar. Open days are line blue, the chosen day is amber, and closed days have no fill. It fills the screen on phones. `/api/call` reads times from Calendly and sends bookings to it. If that fails, the window shows Calendly's own calendar.
 - **Button:** amber pill. Hover changes it to ice. Focus shows a 3px outline.

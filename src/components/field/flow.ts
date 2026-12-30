@@ -1,17 +1,19 @@
 /**
  * A small fluid behind the letters. The pointer pushes it, it swirls, and it comes to rest.
- * It runs on a coarse grid, and the shader reads it as a texture: velocity x, velocity y.
+ * It runs on a coarse grid, and each letter reads the push at its place.
  */
 const LONG_SIDE = 96;
 const PRESSURE_STEPS = 10;
-// Grid cells per second. The shader uses the same limit to read the bytes.
+// Grid cells per second.
 const MAX_SPEED = 60;
 const CALM_DOWN = 3;
 
 export class Flow {
   readonly columns: number;
   readonly rows: number;
-  readonly bytes: Uint8Array;
+  /** The last push from `read`, from -1 to 1. */
+  x = 0;
+  y = 0;
   private readonly unit: number;
   private vx: Float32Array;
   private vy: Float32Array;
@@ -31,13 +33,6 @@ export class Flow {
     this.nextY = grid();
     this.pressure = grid();
     this.divergence = grid();
-    this.bytes = new Uint8Array(this.columns * this.rows * 4);
-    this.write();
-  }
-
-  /** Screen size that the grid covers, in pixels. */
-  get span(): [number, number] {
-    return [this.columns * this.unit, this.rows * this.unit];
   }
 
   /** Pushes the fluid along a pointer move, in pixels. */
@@ -69,6 +64,21 @@ export class Flow {
     }
   }
 
+  /** Reads the push at a point on the screen into `x` and `y`. */
+  read(px: number, py: number) {
+    const gx = Math.min(Math.max(px / this.unit - 0.5, 0), this.columns - 1.001);
+    const gy = Math.min(Math.max(py / this.unit - 0.5, 0), this.rows - 1.001);
+    const ix = Math.floor(gx);
+    const iy = Math.floor(gy);
+    const fx = gx - ix;
+    const fy = gy - iy;
+    const i = iy * this.columns + ix;
+    const j = i + this.columns;
+    const { vx, vy } = this;
+    this.x = ((vx[i] * (1 - fx) + vx[i + 1] * fx) * (1 - fy) + (vx[j] * (1 - fx) + vx[j + 1] * fx) * fy) / MAX_SPEED;
+    this.y = ((vy[i] * (1 - fx) + vy[i + 1] * fx) * (1 - fy) + (vy[j] * (1 - fx) + vy[j + 1] * fx) * fy) / MAX_SPEED;
+  }
+
   step(seconds: number) {
     this.balance();
     const { columns, rows, vx, vy, nextX, nextY } = this;
@@ -95,7 +105,6 @@ export class Flow {
     }
     [this.vx, this.nextX] = [nextX, vx];
     [this.vy, this.nextY] = [nextY, vy];
-    this.write();
   }
 
   /** Removes the pressure, so that a push turns into swirls. */
@@ -121,18 +130,6 @@ export class Flow {
         vx[i] -= (p[i + 1] - p[i - 1]) / 2;
         vy[i] -= (p[i + columns] - p[i - columns]) / 2;
       }
-    }
-  }
-
-  private write() {
-    // The square root keeps small speeds exact, so that the letters come to rest without steps.
-    const pack = (v: number) => {
-      const part = Math.max(-1, Math.min(1, v / MAX_SPEED));
-      return 128 + Math.round(Math.sign(part) * Math.sqrt(Math.abs(part)) * 127);
-    };
-    for (let i = 0; i < this.vx.length; i++) {
-      this.bytes[i * 4] = pack(this.vx[i]);
-      this.bytes[i * 4 + 1] = pack(this.vy[i]);
     }
   }
 }

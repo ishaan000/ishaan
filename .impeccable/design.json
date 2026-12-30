@@ -204,10 +204,10 @@
   ],
   "narrative": {
     "northStar": "The Living Conversation",
-    "overview": "The page is one conversation that never stops. A full-screen field of small letters flows behind the content. Light moves through the letters and forms a voice wave, a speaking ring, a lens, and the Earth.",
+    "overview": "The page is one conversation that never stops. One group of words lives behind the content. The same words orbit the name, then form a speaking ring, a page of text under a lens, the Earth, quiet rows, and wide orbits.",
     "keyCharacteristics": [
-      "One field behind the whole page",
-      "Scenes change with scroll",
+      "One group of words behind the whole page",
+      "Scroll carries each word from one shape to the next",
       "Words come from the real work",
       "Large, quiet sans text on top"
     ],
@@ -219,12 +219,12 @@
       },
       {
         "name": "The Amber Speaks Rule",
-        "body": "Amber marks a person or an action: the human voice, buttons, the email, and an open job. Nothing else is amber.",
+        "body": "Amber marks a person, a project, or an action: the human voice, the project names on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.",
         "section": "colors"
       },
       {
         "name": "The Real Words Rule",
-        "body": "The field shows only words from the real work. No random characters.",
+        "body": "The field shows only real words. The first screen shows only tech words and project names. No random characters.",
         "section": "typography"
       }
     ],
@@ -242,6 +242,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "69b7b18d250f151f1d8347fab4beb7d5134a6eb1670781fb42ba45fee1d95ede"
+    "digest": "c4200ec6ee148d31329f61b5680a367465134b2fbb35a84c2b906f8a3d8daf18"
   }
 }

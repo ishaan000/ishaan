@@ -2,22 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Flow } from "./flow";
-import { LAND_BITS, LAND_HEIGHT, LAND_WIDTH } from "./land";
-import { FRAGMENT, VERTEX } from "./shader";
-
-const WORDS =
-  "Medha answers questions about my experience . Seeker finds the job . Footprint AI tracks your carbon . " +
-  "voice in . voice out . sub-500ms . LiveKit . Twilio . SIP trunk . Langfuse . trace . token . turn . eval . prompt . " +
-  "Hamming.ai . ElevenLabs . Cartesia . Retell . agent . MCP . Claude . 35+ clinics . 10K calls a day . " +
-  "rain . thunder . long hikes . open sky . solitude . community . ";
-
-// One full loop of the words, so that the stream never breaks a word.
-const TEXT_WIDTH = WORDS.length;
-const TEXT_HEIGHT = 64;
-// How far a scene moves as it enters or leaves, in screen heights. On small screens the text
-// is below the scene, so the scene moves less and stays clear of it.
-const TRAVEL = 0.6;
-const TRAVEL_NARROW = 0.12;
+import { Swarm } from "./swarm";
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
   const shader = gl.createShader(type)!;
@@ -27,23 +12,6 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
     throw new Error(gl.getShaderInfoLog(shader) ?? "Shader error");
   }
   return shader;
-}
-
-function wordTexture() {
-  const data = new Uint8Array(TEXT_WIDTH * TEXT_HEIGHT);
-  for (let y = 0; y < TEXT_HEIGHT; y++) {
-    for (let x = 0; x < TEXT_WIDTH; x++) {
-      data[y * TEXT_WIDTH + x] = WORDS.charCodeAt((x + y * 71) % WORDS.length) - 32;
-    }
-  }
-  return data;
-}
-
-function landTexture() {
-  const bits = atob(LAND_BITS);
-  return Uint8Array.from({ length: LAND_WIDTH * LAND_HEIGHT }, (_, i) =>
-    bits.charCodeAt(i >> 3) & (128 >> i % 8) ? 255 : 0,
-  );
 }
 
 /** Draws ASCII 32 to 127 on a 16 x 6 sheet. */
@@ -71,7 +39,7 @@ function glyphSheet(font: string, cell: [number, number], scale: number) {
 }
 
 /**
- * The living text behind the page. Sections choose the scene with `data-scene`,
+ * The living words behind the page (see swarm.ts). Sections choose the scene with `data-scene`,
  * and `data-calm` marks the block that the first scene keeps clear.
  */
 export function TextField() {
@@ -82,42 +50,12 @@ export function TextField() {
     const gl = canvas?.getContext("webgl", { alpha: false, antialias: false });
     if (!canvas || !gl) return;
 
-    const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(gl.getAttribLocation(program, "position"), 2, gl.FLOAT, false, 0, 0);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-
-    const at = (name: string) => gl.getUniformLocation(program, name);
-    const u = {
-      size: at("size"), ratio: at("ratio"), cell: at("cell"), time: at("time"), intro: at("intro"),
-      pointer: at("pointer"), calm: at("calm"), stage: at("stage"), narrow: at("narrow"),
-      sceneA: at("sceneA"), sceneB: at("sceneB"), blend: at("blend"), travel: at("travel"), roll: at("roll"),
-      flowSpan: at("flowSpan"),
-    };
-    const texture = (unit: number, name: string, filter: number) => {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-      gl.uniform1i(at(name), unit);
-    };
-    const bytes = (width: number, height: number, data: Uint8Array) =>
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, width, height, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, data);
-    gl.uniform1f(at("wordCount"), TEXT_WIDTH);
-    texture(1, "words", gl.NEAREST);
-    bytes(TEXT_WIDTH, TEXT_HEIGHT, wordTexture());
-    texture(2, "land", gl.LINEAR);
-    bytes(LAND_WIDTH, LAND_HEIGHT, landTexture());
-    texture(3, "flow", gl.LINEAR);
-    texture(0, "glyphs", gl.LINEAR);
+    const swarm = new Swarm(gl, (type, source) => compile(gl, type, source));
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
     const font = getComputedStyle(canvas).fontFamily;
     const sections = [...document.querySelectorAll<HTMLElement>("[data-scene]")];
@@ -127,15 +65,18 @@ export function TextField() {
     let flow = new Flow(1, 1);
     let width = 0;
     let height = 0;
-    let travel = 0;
+    let letter: [number, number] = [8.5, 15];
     let frame = 0;
     let last = 0;
     let time = 4;
     let intro = 0;
     // Position in the list of scenes. 1.5 is halfway between the second and the third.
     let place = 0;
-    // Screens scrolled. It drives the words and the shapes, so the field never stops during a scroll.
+    // Screens scrolled. It turns the shapes, so the words never stop during a scroll.
     let roll = 0;
+
+    // Center and radius of the scene.
+    let stage: [number, number, number] = [0, 0, 1];
 
     const resize = () => {
       width = canvas.clientWidth;
@@ -145,24 +86,12 @@ export function TextField() {
       canvas.height = Math.round(height * ratio);
       gl.viewport(0, 0, canvas.width, canvas.height);
       const narrow = width <= 860;
-      travel = height * (narrow ? TRAVEL_NARROW : TRAVEL);
-      const cell: [number, number] = narrow ? [7, 12.5] : [8.5, 15];
-      gl.uniform2f(u.size, width, height);
-      gl.uniform1f(u.ratio, ratio);
-      gl.uniform2f(u.cell, ...cell);
-      gl.uniform1f(u.narrow, narrow ? 1 : 0);
-      if (narrow) gl.uniform3f(u.stage, width / 2, height * 0.33, Math.min(width * 0.42, height * 0.22));
-      else gl.uniform3f(u.stage, width * 0.69, height * 0.53, Math.min(width * 0.27, height * 0.4));
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, glyphSheet(font, cell, ratio * 2));
+      letter = narrow ? [7, 12.5] : [8.5, 15];
+      stage = narrow
+        ? [width / 2, height * 0.33, Math.min(width * 0.42, height * 0.22)]
+        : [width * 0.69, height * 0.53, Math.min(width * 0.27, height * 0.4)];
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, glyphSheet(font, letter, ratio * 2));
       flow = new Flow(width, height);
-      gl.uniform2f(u.flowSpan, ...flow.span);
-      sendFlow();
-    };
-
-    const sendFlow = () => {
-      gl.activeTexture(gl.TEXTURE3);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, flow.columns, flow.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow.bytes);
-      gl.activeTexture(gl.TEXTURE0);
     };
 
     /** Two neighboring scenes blend while the next section comes into view. */
@@ -178,29 +107,24 @@ export function TextField() {
     };
 
     const draw = () => {
+      if (!calm) return;
       const current = Math.floor(place);
-      const blend = place - current;
       const next = Math.min(current + 1, sections.length - 1);
-      gl.uniform1f(u.sceneA, Number(sections[current].dataset.scene));
-      gl.uniform1f(u.sceneB, Number(sections[next].dataset.scene));
-      gl.uniform1f(u.blend, blend);
-      gl.uniform1f(u.travel, travel);
-      if (calm) {
-        const box = calm.getBoundingClientRect();
-        gl.uniform4f(
-          u.calm,
-          box.left + box.width / 2,
-          // The first scene travels up as it leaves, so the clear area compensates.
-          box.top + box.height / 2 + (current === 0 ? blend * travel : 0),
-          box.width * (width <= 860 ? 0.64 : 0.68),
-          box.height * (width <= 860 ? 0.72 : 0.85),
-        );
-      }
-      gl.uniform1f(u.time, time);
-      gl.uniform1f(u.roll, roll);
-      gl.uniform1f(u.intro, intro);
-      gl.uniform3f(u.pointer, pointer.x, pointer.y, pointer.strength);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const box = calm.getBoundingClientRect();
+      swarm.draw(
+        {
+          width, height, time, roll, intro, letter, pointer,
+          narrow: width <= 860,
+          still: reduced.matches,
+          from: Number(sections[current].dataset.scene),
+          to: Number(sections[next].dataset.scene),
+          blend: place - current,
+          textTop: (sections[next].querySelector("h2") ?? sections[next]).getBoundingClientRect().top,
+          name: { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height },
+          stage: { x: stage[0], y: stage[1], radius: stage[2] },
+        },
+        flow,
+      );
     };
 
     const tick = (now: number) => {
@@ -215,9 +139,9 @@ export function TextField() {
       pointer.y += (pointer.ty - pointer.y) * ease;
       pointer.strength += (pointer.target - pointer.strength) * ease;
       flow.step(delta);
-      sendFlow();
       const follow = 1 - Math.exp(-delta * 14);
-      place += (scrollPlace() - place) * follow;
+      const goal = scrollPlace();
+      place = Math.abs(goal - place) < 0.0005 ? goal : place + (goal - place) * follow;
       roll += (window.scrollY / height - roll) * follow;
       draw();
       frame = requestAnimationFrame(tick);
