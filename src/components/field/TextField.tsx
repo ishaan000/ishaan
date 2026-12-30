@@ -190,7 +190,8 @@ export function TextField() {
     };
 
     const tick = (now: number) => {
-      const elapsed = (now - last) / 1000;
+      // The first frame can carry a time from before `start`. Time must not run backward.
+      const elapsed = Math.max(now - last, 0) / 1000;
       const delta = Math.min(elapsed, 0.05);
       last = now;
       time += delta;
@@ -219,6 +220,9 @@ export function TextField() {
         draw();
       } else {
         last = performance.now();
+        // After a refresh, the browser restores the scroll. Begin there, not at the first scene.
+        place = scrollPlace();
+        roll = window.scrollY / height;
         frame = requestAnimationFrame(tick);
       }
     };
