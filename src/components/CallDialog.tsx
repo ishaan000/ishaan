@@ -35,6 +35,24 @@ const daysOf = (month: string) => {
   return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
 };
 
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** What the form holds now, in words for the voice agent. */
+const readForm = (form: HTMLFormElement) => {
+  const value = (name: string) => {
+    const field = form.elements.namedItem(name);
+    return field && "value" in field ? String(field.value) : "";
+  };
+  const gaps = [...form.elements]
+    .filter((field) => "validity" in field && !(field as HTMLInputElement).validity.valid)
+    .map((field) => form.querySelector(`label[for="${field.id}"]`)?.textContent)
+    .filter(Boolean);
+  return {
+    done: gaps.length === 0,
+    started: Boolean(value("name") || value("email")),
+    text: `The form shows name "${value("name")}" and email "${value("email")}". ${gaps.length ? `Not complete or not valid: ${gaps.join(", ")}.` : "The form is complete."}`,
+  };
+};
+
 /**
  * The calendar to book a call. Links with `data-book` open it. The times and the bookings go
  * through /api/call to Calendly. If that fails, the window shows Calendly's own calendar.
@@ -54,6 +72,10 @@ export function CallDialog() {
   const [notice, setNotice] = useState("");
   const [booking, setBooking] = useState<Booking & { email: string }>();
   const [backup, setBackup] = useState("");
+  // The time that the agent is about to choose. It lights up first, so that the visitor can follow.
+  const [picked, setPicked] = useState("");
+  // What the visitor typed. It stays when the window closes, until the call is booked.
+  const [draft, setDraft] = useState<Record<string, string>>({});
 
   const thisMonth = opened ? dayOf(Date.now(), zone).slice(0, 7) : "";
   const zones = useMemo(() => {
@@ -116,6 +138,7 @@ export function CallDialog() {
     setMonths({});
     setDay("");
     setTime("");
+    setPicked("");
     setNotice("");
     setBooking(undefined);
     setBackup("");
@@ -144,9 +167,14 @@ export function CallDialog() {
     // The form must be on the page before the next step fills it.
     flushSync(() => {
       setTime(next);
+      setPicked("");
       setNotice("");
     });
     title.current?.focus();
+  };
+  const onType = (event: FormEvent<HTMLFormElement>) => {
+    const { name, value } = event.target as HTMLInputElement;
+    if (name && name !== "website") setDraft((known) => ({ ...known, [name]: value }));
   };
 
   /** Books the call with the details in the form. The answer is for the voice agent. */
@@ -180,6 +208,7 @@ export function CallDialog() {
       }
       if (!response.ok) throw new Error(`Status ${response.status}`);
       setBooking({ ...(await response.json()), email });
+      setDraft({});
       title.current?.focus();
       return `Booked: ${chosen}. Calendly sends the invite to ${email}.`;
     } catch (error) {
@@ -200,7 +229,12 @@ export function CallDialog() {
   // The voice agent uses the same window as the visitor, so the visitor sees each step.
   useEffect(() => {
     const manual = "The calendar shows Calendly's own page now. The visitor must finish there by hand.";
-    const read = async (wanted: string) => months[wanted] ?? (await load(wanted));
+    /** Opens the window if needed. A new window is empty, so it must load the times again. */
+    const reader = () => {
+      const again = !ref.current?.open || Boolean(booking);
+      if (again) open(true);
+      return async (wanted: string) => (again ? undefined : months[wanted]) ?? (await load(wanted));
+    };
     const openDays = (data: Month, wanted: string) => {
       const days = new Map<string, string[]>();
       for (const slot of data.times) {
@@ -217,7 +251,7 @@ export function CallDialog() {
 
     desk.current = {
       findTimes: async ({ day: asked }) => {
-        if (!ref.current?.open || booking) open(true);
+        const read = reader();
         const now = `Now it is ${longDay(today())}, ${today()}, ${hourOf(new Date().toISOString(), zoneNow)}. The times are in ${zoneNow}.`;
         const last = addMonths(today().slice(0, 7), 11);
         const from = isDay(asked) && asked >= today() ? asked : today();
@@ -233,6 +267,13 @@ export function CallDialog() {
           setTime("");
           setNotice("");
           const exact = found[0][0] === asked;
+          if (!asked) {
+            const some = found.slice(0, 3).map(([key, slots]) => {
+              const mid = slots.filter((slot) => minutesOf(hourOf(slot, zoneNow)) >= 600);
+              return `${longDay(key)} (${key}), ${hourOf((mid.length ? mid : slots)[0], zoneNow)}`;
+            });
+            return `${now} The calendar is on the screen. If the visitor did not say when they are free, ask which day suits them, and morning or afternoon. Say no times yet. Only if they are not sure or want the soonest, suggest one of these: ${some.join("; ")}.`;
+          }
           const lines = found.slice(0, exact ? 1 : 3)
             .map(([key, slots]) => `${longDay(key)} (${key}): ${slots.map((slot) => hourOf(slot, zoneNow)).join(", ")}`);
           const miss = isDay(asked) && !exact ? `Nothing is open on ${longDay(asked)}. The next open days:` : "Open times:";
@@ -243,7 +284,7 @@ export function CallDialog() {
       chooseTime: async ({ day: asked, time: hour }) => {
         if (backup) return manual;
         if (!isDay(asked) || !hour) return "Give a day such as 2027-01-05 and a time such as 14:30.";
-        if (!ref.current?.open || booking) open(true);
+        const read = reader();
         const wanted = asked.slice(0, 7);
         const data = await read(wanted);
         const slots = (data && openDays(data, wanted).get(asked)) ?? [];
@@ -254,25 +295,36 @@ export function CallDialog() {
         }
         setMonth(wanted);
         setDay(asked);
+        if (!form.current && !calm()) {
+          setPicked(slot);
+          await new Promise((done) => window.setTimeout(done, 650));
+          if (!ref.current?.open) return "The visitor closed the calendar.";
+        }
         choose(slot);
+        const kept = form.current && readForm(form.current);
+        if (kept?.started) return `Selected ${longDay(asked)}, ${hourOf(slot, zoneNow)}, ${data.duration} minutes. ${kept.text}`;
         const needs = data.questions.filter((question) => question.required).map((question) => question.name);
         return `Selected ${longDay(asked)}, ${hourOf(slot, zoneNow)}, ${data.duration} minutes. The form is on the screen. It needs a name and an email.${needs.length ? ` It also needs: ${needs.join("; ")}.` : ""}`;
       },
       fillDetails: (details) => {
+        if (booking) return `It is booked already: ${chosen}.`;
         const element = form.current;
         if (!element) return backup ? manual : "Choose a time first.";
         const put = (name: string, value?: string) => {
           const field = element.elements.namedItem(name);
-          if (value?.trim() && (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) field.value = value.trim();
-          return field && "value" in field ? String(field.value) : "";
+          const text = value?.trim();
+          if (!text || !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.value === text) return;
+          field.value = text;
+          setDraft((known) => ({ ...known, [name]: text }));
+          // A short glow shows the visitor what changed.
+          if (!calm()) field.animate([{ borderColor: "#ffb547" }, { borderColor: "#ffb547", offset: 0.4 }], 1400);
         };
-        const name = put("name", details.name);
-        const email = put("email", details.email?.replace(/\s+/g, "").toLowerCase());
+        put("name", details.name);
+        put("email", details.email?.replace(/\s+/g, "").toLowerCase());
         const open = current.questions.findIndex((question) => question.type === "text" || question.type === "string");
         if (open >= 0) put(`answer-${open}`, details.topic);
-        const missing = [...element.elements].filter((field) => field instanceof HTMLElement && "validity" in field && !(field as HTMLInputElement).validity.valid);
-        const gaps = missing.map((field) => element.querySelector(`label[for="${field.id}"]`)?.textContent).filter(Boolean);
-        return `The form shows name "${name}" and email "${email}". ${gaps.length ? `Not complete or not valid: ${gaps.join(", ")}.` : "The form is complete. Read back the time and the email, and ask for a yes before book_call."}`;
+        const now = readForm(element);
+        return now.done ? `Selected: ${chosen}. ${now.text} Check the time and the email with the visitor, and ask for a yes before book_call.` : `Selected: ${chosen}. ${now.text}`;
       },
       bookCall: async () => {
         if (booking) return `It is booked already: ${chosen}.`;
@@ -318,19 +370,19 @@ export function CallDialog() {
             </p>
           </div>
         ) : time ? (
-          <form className="call-form" ref={form} onSubmit={submit}>
+          <form className="call-form" ref={form} onSubmit={submit} onInput={onType}>
             <p className="dim">{current.duration} minutes with Ishaan. {zone.replaceAll("_", " ")}.</p>
             <label htmlFor="call-name">Name</label>
-            <input id="call-name" name="name" autoComplete="name" maxLength={200} required />
+            <input id="call-name" name="name" autoComplete="name" maxLength={200} defaultValue={draft.name} required />
             <label htmlFor="call-email">Email</label>
-            <input id="call-email" name="email" type="email" autoComplete="email" maxLength={200} required />
+            <input id="call-email" name="email" type="email" autoComplete="email" maxLength={200} defaultValue={draft.email} required />
             {current.questions.map((question, i) => {
-              const field = { id: `call-answer-${i}`, name: `answer-${i}`, required: question.required };
+              const field = { id: `call-answer-${i}`, name: `answer-${i}`, required: question.required, defaultValue: draft[`answer-${i}`] ?? "" };
               return (
                 <div key={question.name}>
                   <label htmlFor={field.id}>{question.name}{!question.required && " (optional)"}</label>
                   {question.answer_choices?.length ? (
-                    <select {...field} defaultValue="">
+                    <select {...field}>
                       <option value="" disabled={question.required}>Choose one</option>
                       {question.answer_choices.map((choice) => <option key={choice}>{choice}</option>)}
                     </select>
@@ -401,7 +453,9 @@ export function CallDialog() {
                   <h3 aria-live="polite">{nameDay(shownDay, { weekday: "long", month: "long", day: "numeric" })}</h3>
                   <ul className="call-times" key={shownDay}>
                     {byDay.get(shownDay)!.map((slot) => (
-                      <li key={slot}><button type="button" onClick={() => choose(slot)}>{hourOf(slot, zone)}</button></li>
+                      <li key={slot}>
+                        <button type="button" aria-pressed={slot === picked} onClick={() => choose(slot)}>{hourOf(slot, zone)}</button>
+                      </li>
                     ))}
                   </ul>
                 </>

@@ -431,10 +431,10 @@ html:has(.call[open]) {
   opacity: 0;
   transform: translateY(1.5rem);
   transition:
-    opacity 0.35s var(--ease),
-    transform 0.35s var(--ease),
-    overlay 0.35s allow-discrete,
-    display 0.35s allow-discrete;
+    opacity 0.45s var(--ease),
+    transform 0.45s var(--ease),
+    overlay 0.45s allow-discrete,
+    display 0.45s allow-discrete;
 }
 .call[open] {
   opacity: 1;
@@ -452,6 +452,12 @@ html:has(.call[open]) {
     width: min(52rem, 60vw);
     height: min(41rem, 100dvh - 13rem);
     margin-right: var(--gutter);
+  }
+}
+/* Here the calendar covers the page, so its end stays free for the bar of the call. */
+@media (max-width: 1100px) {
+  .call[data-beside] .call-panel {
+    padding-bottom: 5.5rem;
   }
 }
 .call::backdrop {
@@ -630,7 +636,8 @@ html:has(.call[open]) {
     background-color 0.25s var(--ease),
     color 0.25s var(--ease);
 }
-.call-times button:hover {
+.call-times button:hover,
+.call-times button[aria-pressed="true"] {
   border-color: var(--color-amber);
   background: var(--color-amber);
   color: var(--color-night);
@@ -644,6 +651,20 @@ html:has(.call[open]) {
 }
 .call-form > .dim {
   margin-bottom: 1.5rem;
+}
+/* Each step of the booking comes in softly. */
+@media (prefers-reduced-motion: no-preference) {
+  .call-pick,
+  .call-form,
+  .call-done {
+    animation: call-step 0.45s var(--ease) both;
+  }
+}
+@keyframes call-step {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
 }
 
 @media (max-width: 860px) {

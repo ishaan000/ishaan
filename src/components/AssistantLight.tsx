@@ -37,6 +37,7 @@ export function AssistantLight({ live, speaking, status, said, onStop }: {
     if (!element || !context || !bar.current || !slot.current) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const font = getComputedStyle(element).fontFamily;
+    const calendar = document.querySelector<HTMLDialogElement>("dialog.call");
     const call: Call = { on: 0, loud: 0, visitor: 0 };
     let box = 0;
     let shown = 0;
@@ -58,9 +59,10 @@ export function AssistantLight({ live, speaking, status, said, onStop }: {
       }
 
       // The scroll carries the light out of the ring. Reduced motion changes the place at once.
-      const gone = Math.min(Math.max((0.97 - ring.near) / 0.6, 0), 1);
+      // The open calendar needs the room of the ring, so the light goes to its corner.
+      const gone = calendar?.open ? 1 : Math.min(Math.max((0.97 - ring.near) / 0.6, 0), 1);
       if (reduced.matches) away = gone > 0.5 ? 1 : 0;
-      else away += (gone * gone * (3 - 2 * gone) - away) * (1 - Math.exp(-delta * 10));
+      else away += (gone * gone * (3 - 2 * gone) - away) * (1 - Math.exp(-delta * (calendar?.open ? 7 : 10)));
       if (bar.current) bar.current.dataset.docked = away > 0.6 && active.current ? "true" : "false";
 
       const size = Math.ceil(ring.radius * 0.84);
