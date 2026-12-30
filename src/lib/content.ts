@@ -12,7 +12,7 @@ export const experience = [
     points: [
       "I am building Agent Kate, a voice agent that calls oncology, urology, and GI patients. In this work, a missed follow-up can cost a life.",
       "I shipped the integration that puts Kate's call summaries and messages into the patient's chart. It was our first agent to work end to end with a health record system.",
-      "I built the quality checks: Langfuse traces with the cost of each call, and automated Hamming.ai test calls in English and Spanish that catch problems before a release.",
+      "I built the tests that Kate takes before a release: automated Hamming.ai calls in English and Spanish. Langfuse traces show the cost of each call.",
       "I tune how Kate listens and speaks, so a call keeps going when a patient interrupts or the room is noisy.",
     ],
   },
@@ -21,9 +21,9 @@ export const experience = [
     role: "Founding Engineer, YC W25",
     period: "July 2025 to April 2026",
     points: [
-      "I was the sole engineer and owned everything from day one.",
+      "I was the whole engineering team from day one.",
       "I architected the voice platform with LiveKit, Twilio SIP trunking, and multiple voice providers for sub-500ms responses. It handled about 10K patient calls a day across 35+ clinics, including a pediatric after-hours system.",
-      "I designed the agent iteration pipeline: client feedback from Granola into Claude Code over MCP, prompt versions in Langfuse, simulated tests in Hamming.ai. New client onboarding went from days to hours.",
+      "I used AI to improve the agents: client feedback from Granola into Claude Code over MCP, prompt versions in Langfuse, simulated tests in Hamming.ai. New client onboarding went from days to hours.",
     ],
   },
   {
@@ -70,7 +70,7 @@ export const education = [
 ];
 
 export const skills = [
-  { group: "Languages", items: ["Python", "TypeScript / JavaScript", "Go", "C++"] },
+  { group: "Languages", items: ["English (to AI agents)", "Python", "TypeScript / JavaScript", "Go", "C++"] },
   { group: "AI and voice", items: ["Claude API", "OpenAI API", "OpenAI Realtime API", "LangChain", "Langfuse", "LiveKit", "Retell AI", "ElevenLabs", "Cartesia", "Hamming.ai"] },
   { group: "AI engineering", items: ["LLM orchestration", "Prompt engineering", "LLM-as-judge evals", "Agent design", "Voice pipeline architecture", "Voice agent regression tests", "MCP", "Claude Code skills"] },
   { group: "Frontend", items: ["React", "Next.js", "Tailwind CSS", "Material-UI"] },
@@ -92,7 +92,7 @@ export interface Project {
 export const medha: Project = {
   title: "Medha",
   kind: "AI voice agent",
-  about: "Talk to it. Medha performs tasks and answers questions about my experience.",
+  about: "Talk to Medha instead of reading my resume. It answers questions about my experience and performs tasks.",
   tech: ["Next.js", "ElevenLabs", "TypeScript", "Tailwind CSS"],
   demo: "https://agentic-assistant.vercel.app/",
   source: "https://github.com/ishaan000/agentic-assistant",
@@ -101,7 +101,7 @@ export const medha: Project = {
 export const seeker: Project = {
   title: "Seeker",
   kind: "AI job search assistant",
-  about: "An agent-powered platform that finds jobs and helps with outreach.",
+  about: "AI agents for the slow parts of a job search. They find the roles and help with the outreach.",
   tech: ["TypeScript", "Flask", "OpenAI", "Google Search API", "NoSQL"],
   source: "https://github.com/ishaan000/Seeker",
 };
@@ -109,7 +109,7 @@ export const seeker: Project = {
 export const footprint: Project = {
   title: "Footprint AI",
   kind: "AI climate action coach",
-  about: "It tracks your carbon footprint and gives you personal recommendations.",
+  about: "It tracks your carbon footprint, then tells you what to change.",
   tech: ["Next.js", "TypeScript", "Perplexity Sonar API", "PostgreSQL", "Redis", "Docker"],
   demo: "https://footprint-ai.vercel.app/",
   source: "https://github.com/ishaan000/footprint-ai",

@@ -32,7 +32,7 @@ export default function Home() {
       <header className="hero" data-scene={0}>
         <div data-calm>
           <h1>Ishaan Bhalla</h1>
-          <p>I build voice AI and agents, end to end.</p>
+          <p>I build AI that picks up the phone.</p>
         </div>
       </header>
 
@@ -84,8 +84,8 @@ export default function Home() {
           <div>
             <h2>I am usually the first engineer.</h2>
             <p className="lead">
-              I build AI products from early architecture decisions to production systems that serve
-              real users every day. I build best close to the problem and the people it affects.
+              I take AI products from the first architecture decision to systems that real people use
+              every day. I build best close to the problem and the people it affects.
             </p>
             <ul className="schools">
               {education.map((item) => (
@@ -110,7 +110,7 @@ export default function Home() {
           <div>
             <h2>Say hello.</h2>
             <p className="lead">
-              Hiring, a freelance partnership, or a chat: I would love to hear from you.
+              You will reach me, not an agent. Hiring, a freelance partnership, or a chat: I would love to hear from you.
             </p>
             <a className="button book" href={CALL} {...external} data-book>Book a call</a>
             <a className="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
