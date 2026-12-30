@@ -110,7 +110,7 @@ export default function Home() {
           <div>
             <h2>Say hello.</h2>
             <p className="lead">
-              You will reach me, not an agent. Hiring, a freelance partnership, or a chat: I would love to hear from you.
+              Hiring, a freelance partnership, or a chat: I would love to hear from you.
             </p>
             <a className="button book" href={CALL} {...external} data-book>Book a call</a>
             <a className="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>

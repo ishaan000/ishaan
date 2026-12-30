@@ -219,12 +219,12 @@
       },
       {
         "name": "The Amber Speaks Rule",
-        "body": "Amber marks a person, a project, or an action: the human voice, the project names on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.",
+        "body": "Amber marks a person, a key word, or an action: the human voice, the AI and voice words on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.",
         "section": "colors"
       },
       {
         "name": "The Real Words Rule",
-        "body": "The field shows only real words. The first screen shows only tech words and project names. No random characters.",
+        "body": "The field shows only real words. Each orbit on the first screen is one part of a voice agent: listen, think, talk, do the work, test. No random characters.",
         "section": "typography"
       }
     ],
@@ -242,6 +242,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "c4200ec6ee148d31329f61b5680a367465134b2fbb35a84c2b906f8a3d8daf18"
+    "digest": "759c4840584d2944a4d097aa19fbd24aa542edf76e6a55dc1a835d31769e4762"
   }
 }

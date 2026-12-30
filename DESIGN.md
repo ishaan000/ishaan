@@ -101,7 +101,7 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 - **Glow:** Mid light in the field, scrollbar.
 - **Mist:** Secondary text.
 - **Ice:** Main text and the brightest letters.
-- **Amber:** Buttons, email link, open jobs, the project names on the first screen, and the human voice in the field.
+- **Amber:** Buttons, email link, open jobs, the AI and voice words on the first screen, and the human voice in the field.
 
 **The One Sky Rule.** Each scene has one cool color in the field: night blue (first screen, Experience), violet (Medha), forest green (Seeker), aurora blue (Footprint AI), dusk pink (Contact). Amber is the same in all scenes.
 
@@ -109,7 +109,7 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 
 **The Light Is Letters Rule.** All light in the background comes from glyphs. No gradients, glow shadows, or blur.
 
-**The Amber Speaks Rule.** Amber marks a person, a project, or an action: the human voice, the project names on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.
+**The Amber Speaks Rule.** Amber marks a person, a key word, or an action: the human voice, the AI and voice words on the first screen, the match in the lens, the dusk line on the Earth, buttons, the email, and an open job. Nothing else is amber.
 
 **The Same Words Rule.** A scene never fades out to show another scene. The words fly to their next places. Only reduced motion uses a fade.
 
@@ -126,7 +126,7 @@ A night blue ground with cool light and one warm voice. Tokens are in `src/app/g
 - **Tagline:** The line below the name.
 - **Body:** All other text.
 
-**The Real Words Rule.** The field shows only real words. The first screen shows only tech words and project names. A few personal words, such as "open sky", appear in the later scenes. No random characters.
+**The Real Words Rule.** The field shows only real words. Each orbit on the first screen is one part of a voice agent, from the name outward: listen, think, talk, do the work, test. The later scenes use the same words. No random characters.
 
 ## Layout
 

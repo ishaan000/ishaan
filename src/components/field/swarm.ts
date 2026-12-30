@@ -6,15 +6,21 @@ import { LAND_BITS, LAND_HEIGHT, LAND_WIDTH } from "./land";
  * scroll carries it from one shape to the next. The idea comes from github.com/ishaan000/reflow.
  * Scenes: 0 orbits, 1 voice ring, 2 page of text with a lens, 3 Earth, 4 quiet rows, 5 wide orbits.
  */
-const TECH = [
-  "Claude", "voice in", "LiveKit", "agent", "Twilio", "eval", "voice out", "Langfuse", "MCP", "prompt",
-  "sub-500ms", "ElevenLabs", "trace", "Next.js", "Cartesia", "turn", "TypeScript", "Retell", "token",
-  "SIP trunk", "Hamming.ai", "OpenAI", "Python", "Claude Code", "PostgreSQL", "tool call", "Docker",
+// Each orbit is one part of a voice agent, from the name outward.
+const PARTS = [
+  // Listen
+  ["STT", "SIP trunk", "VAD", "LiveKit", "barge-in", "Twilio", "turn detection"],
+  // Think
+  ["LLM", "system prompt", "MCP", "Claude", "context window", "OpenAI Realtime"],
+  // Talk
+  ["TTS", "ElevenLabs", "sub-500ms", "voice agent", "Cartesia", "audio stream", "Retell"],
+  // Do the work
+  ["tool call", "WebSocket", "TypeScript", "PostgreSQL", "Python", "Docker"],
+  // Test
+  ["LLM judge", "Langfuse", "trace", "Hamming.ai", "regression test"],
 ];
-// Amber marks the projects on the first screen.
-const PROJECTS = ["Medha", "Seeker", "Footprint AI"];
-// These words wait outside the first screen and arrive with the later scenes.
-const PERSON = ["rain", "open sky", "long hikes", "community", "thunder", "solitude"];
+// Amber marks AI and voice on the first screen.
+const AMBER = ["STT", "barge-in", "LLM", "Claude", "TTS", "voice agent"];
 const ORBITS = 5;
 const TILT = -0.14;
 const GAP = 1.7;
@@ -62,7 +68,8 @@ void main() {
 type Slot = { row: number; along: number; zoom: number };
 type Word = { text: string; warm: number; slots: Slot[]; x: number; y: number; delay: number };
 type Row = { at: number; length: number };
-type Pose = { x: number; y: number; dx: number; dy: number; zoom: number; light: number; warm: number };
+/** `curve` bends a word along its ring. */
+type Pose = { x: number; y: number; dx: number; dy: number; curve: number; zoom: number; light: number; warm: number };
 type Box = { x: number; y: number; width: number; height: number };
 export type View = {
   width: number;
@@ -91,7 +98,7 @@ const step = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const wrap = (x: number, length: number) => x - length * Math.floor(x / length);
-const pose = (): Pose => ({ x: 0, y: 0, dx: 1, dy: 0, zoom: 1, light: 0, warm: 0 });
+const pose = (): Pose => ({ x: 0, y: 0, dx: 1, dy: 0, curve: 0, zoom: 1, light: 0, warm: 0 });
 const CORNERS = [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]];
 const FLOATS = 7;
 
@@ -134,9 +141,6 @@ export class Swarm {
     const R = stage.radius;
     const heroZoom = narrow ? 0.95 : Math.min(Math.max(width / 1440, 0.85), 1.25);
     this.words = [];
-    let tech = 0;
-    let project = 0;
-    let extra = 0;
     let letters = 0;
     const word = (text: string, warm: number, slot: Slot) => {
       this.words.push({ text, warm, slots: [slot], x: 0, y: 0, delay: 0 });
@@ -147,24 +151,14 @@ export class Swarm {
       const [rx] = this.orbit(view, row);
       const first = this.words.length;
       let angle = row * 1.3;
-      // Neighbor orbits start at different words.
-      tech += 8;
+      const part = PARTS[row % PARTS.length];
       const end = angle + Math.PI * 2;
       for (let n = 0; ; n++) {
-        const inside = row < ORBITS;
-        const warm = (n + row * 3) % 9 === 4;
-        const text = !inside && extra % 5 === 2
-          ? PERSON[Math.floor(extra / 5) % PERSON.length]
-          : warm ? PROJECTS[project % 3] : TECH[tech % TECH.length];
-        const span = ((text.length + (inside ? 3.5 : GAP)) * letter[0] * 1.45 * heroZoom) / rx;
+        const text = part[n % part.length];
+        const span = ((text.length + (row < ORBITS ? 3.5 : GAP)) * letter[0] * 1.45 * heroZoom) / rx;
         if (angle + span > end) break;
-        if (!inside && extra % 5 === 2) extra++;
-        else {
-          if (warm) project++;
-          else tech++;
-          if (!inside) extra++;
-        }
-        word(text, warm || PERSON.includes(text) ? 1 : 0, { row, along: angle + span / 2, zoom: heroZoom });
+        const warm = AMBER.includes(text) ? 1 : 0;
+        word(text, warm, { row, along: angle + span / 2, zoom: heroZoom });
         angle += span;
       }
       const spare = (end - angle) / Math.max(this.words.length - first, 1);
@@ -260,6 +254,7 @@ export class Swarm {
     out.warm = 0;
     out.dx = 1;
     out.dy = 0;
+    out.curve = 0;
     out.zoom = slot.zoom;
     if (scene === 0 || scene === 5) {
       let rx: number, ry: number, angle: number;
@@ -301,6 +296,7 @@ export class Swarm {
       out.y = stage.y + r * s;
       out.dx = -s * turn;
       out.dy = c * turn;
+      out.curve = turn / r;
       // The voice leaves the center in rings.
       const wave = 0.5 + 0.5 * Math.sin(slot.row * 0.95 - time * 1.7 + voice * 1.3);
       out.light = 0.16 + 0.84 * wave * wave * mix(0.65, 1, loud) * (1 - (0.35 * slot.row) / this.rows[1].length);
@@ -366,7 +362,7 @@ export class Swarm {
       if (t < 1) this.place(from, w, view, a);
       if (t > 0) this.place(to, w, view, b);
       const p = t === 0 ? a : b;
-      let { x, y, dx, dy, zoom, light, warm } = p;
+      let { x, y, dx, dy, curve, zoom, light, warm } = p;
       if (t > 0 && t < 1) {
         // A curved path, in the direction of the orbits.
         const arc = Math.sin(t * Math.PI) * 0.16;
@@ -374,6 +370,7 @@ export class Swarm {
         y = mix(a.y, b.y, t) - (b.x - a.x) * arc;
         dx = mix(a.dx, b.dx, t);
         dy = mix(a.dy, b.dy, t);
+        curve = mix(a.curve, b.curve, t);
         zoom = mix(a.zoom, b.zoom, t);
         light = mix(a.light, b.light, t);
         warm = mix(a.warm, b.warm, t);
@@ -386,8 +383,9 @@ export class Swarm {
 
       for (let i = 0; i < w.text.length; i++) {
         const along = (i - (w.text.length - 1) / 2) * letter[0];
-        let px = x + dx * along * zoom;
-        let py = y + dy * along * zoom;
+        const sag = (curve * (along * zoom) ** 2) / 2;
+        let px = x + dx * along * zoom - dy * sag;
+        let py = y + dy * along * zoom + dx * sag;
         let size = zoom;
         let glow = light;
         let amber = warm;
