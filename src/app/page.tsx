@@ -108,9 +108,10 @@ export default function Home() {
 
         <section className="section contact" id="contact" data-scene={5}>
           <div>
-            <h2>Say hello.</h2>
+            <h2>Get in touch.</h2>
             <p className="lead">
-              Hiring, a freelance partnership, or a chat: I would love to hear from you.
+              Whether you&apos;re hiring, exploring a freelance partnership, or just want to connect, I&apos;d love
+              to hear from you.
             </p>
             <a className="button book" href={CALL} {...external} data-book>Book a call</a>
             <a className="email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
