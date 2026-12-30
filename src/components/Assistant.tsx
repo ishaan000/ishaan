@@ -10,19 +10,28 @@ import { openingFor, remember } from "@/lib/opening";
 import { setVoice } from "@/lib/voice";
 
 const { name } = ASSISTANT;
-const ABOUT = "She knows my work inside out. Ask her anything. If you want to know more, she will book us a call.";
+const ABOUT = "Curious about my work? Ask her anything. She can also book us a call.";
 const BLOCKED = "Your browser blocked the microphone. Allow it, then try again.";
 const NO_MIC = "I cannot find a microphone. Connect one, then try again.";
 const AWAY = `${name} is not available now. Book a call and talk to me instead.`;
 const DROPPED = "The call dropped. Try again.";
 
 const closed = "The calendar is not available. Offer the visitor the Book a call button on the page.";
-const SECTIONS = ["experience", "seeker", "footprint", "about", "contact", "talk"];
+/** The words that the agent uses, and the address of the section for each. */
+const SECTIONS = new Map([
+  ["experience", "experience"],
+  ["seeker", "projects"],
+  ["footprint", "footprint"],
+  ["about", "about"],
+  ["contact", "contact"],
+  ["talk", "viki"],
+]);
 /** A click on a link to the section, so that the page glides there as it does for a visitor. */
 function showSection({ section = "" }: { section?: string }) {
-  if (!SECTIONS.includes(section)) return `There is no such section. Use one of: ${SECTIONS.join(", ")}.`;
+  const address = SECTIONS.get(section);
+  if (!address) return `There is no such section. Use one of: ${[...SECTIONS.keys()].join(", ")}.`;
   const link = document.createElement("a");
-  link.href = `#${section}`;
+  link.href = `#${address}`;
   document.body.append(link);
   link.click();
   link.remove();

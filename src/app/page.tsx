@@ -9,7 +9,8 @@ import {
 } from "@/lib/content";
 
 const projects: { id: string; scene: number; project: Project }[] = [
-  { id: "seeker", scene: 2, project: seeker },
+  // The menu goes to the first project, so its address has the name in the menu.
+  { id: "projects", scene: 2, project: seeker },
   { id: "footprint", scene: 3, project: footprint },
 ];
 
@@ -22,8 +23,8 @@ export default function Home() {
       <TextField />
       <nav className="nav" aria-label="Main">
         <a className="home" href="#top">Ishaan Bhalla</a>
-        <a className="wide" href="#talk">{ASSISTANT.name}</a>
-        <a href="#seeker">Projects</a>
+        <a className="wide" href="#viki">{ASSISTANT.name}</a>
+        <a href="#projects">Projects</a>
         <a className="last" href="#experience">Experience</a>
         <a className="wide" href="#about">About</a>
         <a className="wide" href="#contact">Contact</a>
@@ -38,7 +39,7 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="project" id="talk" data-scene={1}>
+        <section className="project" id="viki" data-scene={1}>
           <Assistant />
         </section>
         {projects.map(({ id, scene, project }, i) => (
