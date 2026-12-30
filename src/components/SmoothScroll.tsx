@@ -3,18 +3,13 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 
-/** A trackpad reports -3 wheel units for each pixel. A mouse wheel reports steps of 120. */
-const isTrackpad = (event: Event) => {
-  const { deltaX, deltaY, wheelDeltaX, wheelDeltaY } = event as WheelEvent & {
-    wheelDeltaX?: number;
-    wheelDeltaY?: number;
-  };
-  return deltaY !== 0 ? wheelDeltaY === -3 * deltaY : deltaX !== 0 && wheelDeltaX === -3 * deltaX;
-};
+/** Starts and stops softly, so that the visitor sees one screen become the next. */
+const glide = { duration: 1.4, easing: (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) };
 
 /**
- * Turns the steps of a mouse wheel into a glide. A trackpad and a touch screen are already
- * smooth, so they keep direct control. Reduced motion keeps the browser default.
+ * One path for each wheel and trackpad: the page follows with a short, soft delay, and the words
+ * and the texts read the same position in the same frame. A touch screen keeps its own scroll,
+ * and reduced motion keeps the browser default.
  */
 export function SmoothScroll() {
   useEffect(() => {
@@ -26,22 +21,31 @@ export function SmoothScroll() {
         ? undefined
         : new Lenis({
             autoRaf: true,
-            lerp: 0.12,
-            anchors: { duration: 1.2, easing: (t) => 1 - (1 - t) ** 4 },
-            virtualScroll: ({ event }) => {
-              if (!isTrackpad(event)) return true;
-              // The hand wins over a glide that still runs.
-              if (lenis?.isScrolling === "smooth") lenis.scrollTo(window.scrollY, { immediate: true, force: true });
-              return false;
-            },
+            lerp: 0.13,
             // A long message must still scroll inside its own field.
             prevent: (node) =>
               node instanceof HTMLTextAreaElement && node.scrollHeight > node.clientHeight,
           });
     };
     update();
+
+    // Lenis can follow links too, but it lets the browser jump first, and that shows as a flash.
+    const onLink = (event: MouseEvent) => {
+      if (!lenis || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const hash = (event.target as Element).closest?.("a")?.getAttribute("href");
+      const target = hash?.startsWith("#") && document.getElementById(hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+      // The next Tab continues from the new place, as after a normal jump.
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      lenis.scrollTo(target, glide);
+    };
+    document.addEventListener("click", onLink);
     reduced.addEventListener("change", update);
     return () => {
+      document.removeEventListener("click", onLink);
       reduced.removeEventListener("change", update);
       lenis?.destroy();
     };

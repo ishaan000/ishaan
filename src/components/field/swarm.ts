@@ -26,6 +26,8 @@ const ORBITS = 5;
 const TILT = -0.14;
 const GAP = 1.7;
 const QUIET = 0.15;
+/** How much the scroll turns the shapes. More than this looks like noise. */
+export const TURN = 0.5;
 
 // The cool color of each scene, dark and light: night, violet, forest, aurora, night, dusk.
 const SKY = [
@@ -341,7 +343,7 @@ export class Swarm {
       const { at, length } = this.rows[1][slot.row];
       const angle = ((slot.along - this.drift(1, slot.row, time, roll)) / length) * Math.PI * 2;
       // Without a call the ring moves on its own. In a call it moves with the real sound.
-      const idle = 0.6 + 0.4 * Math.sin(time * 1.3) * Math.sin(time * 0.55 + 1);
+      const idle = 0.3 + 0.2 * Math.sin(time * 1.3) * Math.sin(time * 0.55 + 1);
       const loud = mix(idle, 0.12 + 1.7 * call.loud, call.on);
       const voice = 0.6 * Math.sin(angle * 5 + time * 1.1) + 0.4 * Math.sin(angle * 3 - time * 1.5);
       const r = at * (1 + 0.075 * voice * loud);
@@ -382,7 +384,7 @@ export class Swarm {
     const z = Math.sqrt(1 - flat);
     const up = -y * 0.939 + z * 0.343;
     const deep = z * 0.939 + y * 0.343;
-    const lon = Math.atan2(x, deep) + view.time * 0.2 + view.roll * 1.3 - 1.9;
+    const lon = Math.atan2(x, deep) + view.time * 0.12 + view.roll * 1.3 + 1.6;
     const lat = Math.asin(Math.min(Math.max(up, -1), 1));
     // The coast is soft, so that a letter does not switch on and off.
     const column = wrap(lon / (2 * Math.PI) + 0.5, 1) * LAND_WIDTH - 0.5;
@@ -420,17 +422,17 @@ export class Swarm {
     // A change takes almost one screen of scroll, so the match looks that far ahead.
     if (this.last.from >= 0 && from !== to) {
       const back = from < this.last.from;
-      if (back && from > 0) this.match(to, from, view, roll - 0.85);
+      if (back && from > 0) this.match(to, from, view, roll - 0.85 * TURN);
       else if (!back && (from > this.last.from || (this.last.blend === 0 && view.blend > 0))) {
-        this.match(from, to, view, roll + 0.85);
+        this.match(from, to, view, roll + 0.85 * TURN);
       }
     }
     this.last = { from, blend: view.blend };
 
     // The lens looks through the page of text, and it follows a pointer that is near.
     const near = pointer.strength * step(1.5, 1.2, Math.hypot(pointer.x - stage.x, pointer.y - stage.y) / R);
-    lens.x = mix(stage.x + R * 0.5 * Math.sin(time * 0.4 + roll * 2.2), pointer.x, near);
-    lens.y = mix(stage.y + R * 0.42 * Math.sin(time * 0.66 + 1 + roll * 3.1), pointer.y, near);
+    lens.x = mix(stage.x + R * 0.22 * Math.sin(time * 0.3 + roll * 2.2), pointer.x, near);
+    lens.y = mix(stage.y + R * 0.16 * Math.sin(time * 0.45 + 1 + roll * 3.1), pointer.y, near);
     lens.radius = R * 0.5;
     const lensOn = from === 2 ? 1 - step(0, 0.4, blend) : to === 2 ? step(0.6, 1, blend) : 0;
 
@@ -446,17 +448,17 @@ export class Swarm {
         const flight = Math.sin(t * Math.PI);
         const ox = mix(a.x, b.x, t) - stage.x;
         const oy = mix(a.y, b.y, t) - stage.y;
-        const twist = (-1.1 * flight) / (1 + (ox * ox + oy * oy) / (R * R * 1.7));
+        const twist = (-0.4 * flight) / (1 + (ox * ox + oy * oy) / (R * R * 1.7));
         const c = Math.cos(twist);
         const s = Math.sin(twist);
-        const near = 1 + 0.22 * w.depth * flight;
+        const near = 1 + 0.08 * w.depth * flight;
         x = stage.x + (ox * c - oy * s) * near;
         y = stage.y + (ox * s + oy * c) * near;
         dx = mix(a.dx, b.dx, t);
         dy = mix(a.dy, b.dy, t);
         curve = mix(a.curve, b.curve, t);
-        zoom = mix(a.zoom, b.zoom, t) * (1 + 0.45 * w.depth * flight);
-        light = mix(a.light, b.light, t) * (1 + (w.depth < 0 ? 0.75 : 0.25) * w.depth * flight);
+        zoom = mix(a.zoom, b.zoom, t) * (1 + 0.15 * w.depth * flight);
+        light = mix(a.light, b.light, t) * (1 - 0.35 * flight);
         warm = mix(a.warm, b.warm, t);
       }
       const orbit = Math.min(w.slots[0].row, ORBITS - 1);

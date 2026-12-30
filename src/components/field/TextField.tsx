@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Flow } from "./flow";
-import { Swarm } from "./swarm";
+import { Swarm, TURN } from "./swarm";
 import { type Call, hear, ring } from "@/lib/voice";
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
@@ -74,7 +74,7 @@ export function TextField() {
     let intro = 0;
     // Position in the list of scenes. 1.5 is halfway between the second and the third.
     let place = 0;
-    // Screens scrolled. It turns the shapes, so the words never stop during a scroll.
+    // Follows the scroll. It turns the shapes, so the words never stop during a scroll.
     let roll = 0;
 
     // Center and radius of the scene.
@@ -147,10 +147,10 @@ export function TextField() {
       pointer.strength += (pointer.target - pointer.strength) * ease;
       flow.step(delta);
       hear(call, delta);
-      const follow = 1 - Math.exp(-delta * 14);
+      const follow = 1 - Math.exp(-delta * 22);
       const goal = scrollPlace();
       place = Math.abs(goal - place) < 0.0005 ? goal : place + (goal - place) * follow;
-      roll += (window.scrollY / height - roll) * follow;
+      roll += ((window.scrollY / height) * TURN - roll) * follow;
       draw();
       frame = requestAnimationFrame(tick);
     };
@@ -170,7 +170,7 @@ export function TextField() {
         last = performance.now();
         // After a refresh, the browser restores the scroll. Begin there, not at the first scene.
         place = scrollPlace();
-        roll = window.scrollY / height;
+        roll = (window.scrollY / height) * TURN;
         frame = requestAnimationFrame(tick);
       }
     };

@@ -188,7 +188,7 @@ h2 {
 
 .project {
   scroll-margin-top: calc(-1 * var(--bar));
-  height: 150svh;
+  height: 120svh;
   padding-inline: var(--gutter);
 }
 .project > div {
@@ -742,101 +742,75 @@ html:has(.call[open]) {
   }
 }
 
-/* The project texts hand over to each other. A project is 150svh high, so its text is in place
-   from 40% to 60% of the way through. One text leaves while the next one arrives: halfway,
-   both show, and `--pull` keeps them close together but apart. The scroll replaces the 1ms
-   duration, but the CSS build turns a missing duration into 0s, which ends the animation. */
+/* A project is 120svh high, and its timeline is 220svh. Its text travels `--path` at one steady
+   speed for all of that time, so the page never feels stuck. One text leaves, and then the next
+   one arrives. The scroll replaces the 1ms duration, but the CSS build turns a missing duration
+   into 0s, which ends the animation. */
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .project {
       view-timeline: --project;
+      /* Without this, the scroll padding of the page makes the timeline shorter. */
+      view-timeline-inset: 0px;
     }
     .project > div {
-      --pull: 52svh;
+      --path: 56svh;
       animation:
         project-move 1ms linear both,
-        project-fade 1ms linear both;
+        project-swap 1ms linear both;
       animation-timeline: --project;
       animation-range: cover;
-    }
-    .project > div > * {
-      animation: project-line 1ms linear both;
-      animation-timeline: --project;
-      animation-range: cover 12% cover 39%;
-    }
-    .project > div > :nth-child(2) {
-      --late: 5svh;
-    }
-    .project > div > :nth-child(3) {
-      --late: 9svh;
-    }
-    .project > div > :nth-child(4) {
-      --late: 13svh;
     }
     .hero > div {
       animation: hero-text 1ms linear both;
       animation-timeline: scroll();
-      animation-range: 0 75svh;
+      animation-range: 0 45svh;
     }
   }
 }
-/* On small screens the scene is above the text. The text changes in place, below the scene.
-   The last text moves up more, because the next section follows it. */
+/* On small screens the scene is above the text, so the text has less room to travel. */
 @media (max-width: 860px) {
   .project > div {
-    --pull: 84svh;
-    animation-name: project-move, project-swap;
-  }
-  .project:not(:has(+ .project)) > div {
-    --out: 42svh;
+    --path: 20svh;
   }
 }
+/* The last text leaves with the page, because the next section follows it. */
+.project:not(:has(+ .project)) > div {
+  --out: 0svh;
+}
+/* The sticky position moves the text 100svh, stops, and moves it 100svh again. This takes that
+   away and puts the steady path in its place. */
 @keyframes project-move {
   0% {
-    transform: translateY(calc(-1 * var(--pull)));
+    transform: translateY(calc(var(--path) / 2 - 100svh));
   }
-  40% {
-    transform: translateY(1.5svh);
+  45.4545% {
+    transform: translateY(calc(var(--path) * 0.045455));
   }
-  60% {
-    transform: translateY(-1.5svh);
+  54.5455% {
+    transform: translateY(calc(var(--path) * -0.045455));
   }
   100% {
-    transform: translateY(var(--out, var(--pull)));
+    transform: translateY(var(--out, calc(100svh - var(--path) / 2)));
   }
 }
-@keyframes project-fade {
-  0%,
-  9% {
-    opacity: 0;
-  }
-  29%,
-  71% {
-    opacity: 1;
-  }
-  91%,
-  100% {
-    opacity: 0;
-  }
-}
+/* A text that nobody sees must not catch the taps for the text below it. */
 @keyframes project-swap {
   0%,
-  13% {
+  14% {
     opacity: 0;
+    pointer-events: none;
   }
   28%,
-  60% {
+  56% {
     opacity: 1;
+    pointer-events: auto;
   }
-  75%,
+  70%,
   100% {
     opacity: 0;
-  }
-}
-@keyframes project-line {
-  from {
-    transform: translateY(var(--late, 0));
+    pointer-events: none;
   }
 }
 @keyframes hero-text {
