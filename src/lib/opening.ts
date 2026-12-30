@@ -1,14 +1,25 @@
 import { ASSISTANT } from "./content";
 
 const { name } = ASSISTANT;
+/** Most of these say who she is: the AI assistant of Ishaan. */
 const HELLO = [
-  `Hey, I'm ${name}.`, `Hi, ${name} here.`, `Oh good, a human. I'm ${name}.`, `Hello! ${name} speaking.`,
-  `Hey there. I'm ${name}, the talkative part of this site.`, `You clicked it. Good call. I'm ${name}.`,
+  `Hi, I'm ${name}, Ishaan's AI assistant.`,
+  `Hey, ${name} here. I'm the AI assistant Ishaan built.`,
+  `Hello! You're talking to ${name}, Ishaan's AI assistant.`,
+  `Hey there. My name is ${name}, and I'm an AI assistant to Ishaan.`,
+  `Oh good, a human. I'm ${name}, the AI assistant around here.`,
+  `Welcome in. This is ${name}, Ishaan's AI assistant.`,
+  `You clicked it. Good call. I'm ${name}.`,
 ];
 const HOOK = [
-  "What's on your mind?", "What are you building these days?", "Ask me something hard.",
-  "Want the short version of Ishaan, or the interesting one?", "What brought you here?",
-  "Go on, try to stump me.", "Work, tech, or something completely different?", "Interrupt me any time. Where do we start?",
+  "What are you building these days?",
+  "Ask me about Ishaan's work, or anything else.",
+  "Want the short version of Ishaan's work, or the interesting one?",
+  "Do you have a project in mind, or are you just curious?",
+  "Work, tech, or something completely different?",
+  "Interrupt me any time. Where do we start?",
+  "Go on, ask me something hard.",
+  "What would you like to know first?",
 ];
 /** One angle for each call, so that two calls about the same topic do not sound the same. */
 const ANGLE = [
