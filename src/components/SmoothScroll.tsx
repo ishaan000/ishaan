@@ -1,66 +1,72 @@
 "use client";
 
-import { useEffect } from 'react';
+import Lenis from "lenis";
+import { useEffect } from "react";
+import { swipeLimit } from "@/lib/swipe";
 
-export default function SmoothScroll() {
+const FOLLOW = 0.26;
+const LAND = 0.14;
+
+/** Starts and stops softly, so that the visitor sees one screen become the next. */
+const glide = { duration: 1.4, easing: (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) };
+
+/**
+ * One path for each wheel and trackpad: the page follows with a short, soft delay, and the words
+ * and the texts read the same position in the same frame. A touch screen keeps its own scroll,
+ * and reduced motion keeps the browser default.
+ */
+export function SmoothScroll() {
   useEffect(() => {
-    // Function to handle smooth scrolling
-    const handleLinkClick = (e: MouseEvent) => {
-      // Check if the clicked element is an anchor link with a hash
-      const target = e.target as HTMLElement;
-      const link = target.closest('a');
-      
-      // Handle scroll to top when clicking elements with scroll-to-top class
-      if (target.closest('.scroll-to-top')) {
-        e.preventDefault();
-        
-        // Scroll to top smoothly
-        window.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-        
-        // Clear URL hash if present
-        if (window.location.hash) {
-          history.pushState(null, '', window.location.pathname);
-        }
-        
-        return;
-      }
-      
-      // Handle regular anchor links
-      if (link && link.hash && link.hash.startsWith('#')) {
-        e.preventDefault();
-        
-        // Get the target element
-        const targetId = link.hash.substring(1);
-        const targetElement = document.getElementById(targetId);
-        
-        if (targetElement) {
-          // Calculate offset to account for sticky header
-          const navHeight = document.querySelector('nav')?.offsetHeight || 0;
-          const targetPosition = targetElement.getBoundingClientRect().top + window.scrollY - navHeight;
-          
-          // Perform smooth scroll
-          window.scrollTo({
-            top: targetPosition,
-            behavior: 'smooth'
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const limit = swipeLimit();
+    let lenis: Lenis | undefined;
+    const update = () => {
+      lenis?.destroy();
+      lenis = reduced.matches
+        ? undefined
+        : new Lenis({
+            autoRaf: true,
+            lerp: FOLLOW,
+            virtualScroll: (step) => {
+              const { event, deltaX, deltaY } = step;
+              const other = event.ctrlKey || Math.abs(deltaX) >= Math.abs(deltaY) || document.querySelector("dialog[open]");
+              if (!lenis || event.type !== "wheel" || other) return true;
+              const next = limit(deltaY, lenis.targetScroll, event.timeStamp);
+              // At the end of a long swipe, the page lands softly.
+              lenis.options.lerp = next.held ? LAND : FOLLOW;
+              step.deltaY = next.delta;
+              if (next.delta !== 0) return true;
+              if (event.cancelable) event.preventDefault();
+              return false;
+            },
+            // A long message must still scroll inside its own field.
+            prevent: (node) =>
+              node instanceof HTMLTextAreaElement && node.scrollHeight > node.clientHeight,
           });
-          
-          // Update URL hash without scrolling
-          history.pushState(null, '', link.hash);
-        }
-      }
     };
-    
-    // Add event listener to document for capturing all link clicks
-    document.addEventListener('click', handleLinkClick);
-    
-    // Clean up event listener
+    update();
+
+    // Lenis can follow links too, but it lets the browser jump first, and that shows as a flash.
+    const onLink = (event: MouseEvent) => {
+      if (!lenis || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const hash = (event.target as Element).closest?.("a")?.getAttribute("href");
+      const target = hash?.startsWith("#") && document.getElementById(hash.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+      // The next Tab continues from the new place, as after a normal jump.
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      lenis.scrollTo(target, glide);
+    };
+    document.addEventListener("click", onLink);
+    reduced.addEventListener("change", update);
     return () => {
-      document.removeEventListener('click', handleLinkClick);
+      document.removeEventListener("click", onLink);
+      reduced.removeEventListener("change", update);
+      lenis?.destroy();
     };
   }, []);
-  
-  return null; // This is a behavior-only component
+
+  return null;
 }
