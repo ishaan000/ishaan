@@ -10,9 +10,10 @@ export const experience = [
     role: "Product Engineer",
     period: "May 2026 to now",
     points: [
-      "I scale voice agents that guide oncology, urology, and GI patients through care journeys, where a missed follow-up can cost a life.",
-      "I built Langfuse observability across the voice agents, so the team sees every trace, token, and cost per call.",
-      "I added automated regression testing through Hamming.ai. It gave the team the confidence to ship Agent Kate, our first fully automated patient outreach agent.",
+      "I am building Agent Kate, a voice agent that calls oncology, urology, and GI patients. In this work, a missed follow-up can cost a life.",
+      "I shipped the integration that puts Kate's call summaries and messages into the patient's chart. It was our first agent to work end to end with a health record system.",
+      "I built the quality checks: Langfuse traces with the cost of each call, and automated Hamming.ai test calls in English and Spanish that catch problems before a release.",
+      "I tune how Kate listens and speaks, so a call keeps going when a patient interrupts or the room is noisy.",
     ],
   },
   {
@@ -70,11 +71,11 @@ export const education = [
 
 export const skills = [
   { group: "Languages", items: ["Python", "TypeScript / JavaScript", "Go", "C++"] },
-  { group: "AI and voice", items: ["Claude API", "OpenAI API", "LangChain", "Langfuse", "LiveKit", "Retell AI", "ElevenLabs", "Cartesia", "Hamming.ai"] },
-  { group: "AI engineering", items: ["LLM orchestration", "Prompt engineering", "LLM-as-judge evals", "Agent design", "Voice pipeline architecture"] },
+  { group: "AI and voice", items: ["Claude API", "OpenAI API", "OpenAI Realtime API", "LangChain", "Langfuse", "LiveKit", "Retell AI", "ElevenLabs", "Cartesia", "Hamming.ai"] },
+  { group: "AI engineering", items: ["LLM orchestration", "Prompt engineering", "LLM-as-judge evals", "Agent design", "Voice pipeline architecture", "Voice agent regression tests", "MCP", "Claude Code skills"] },
   { group: "Frontend", items: ["React", "Next.js", "Tailwind CSS", "Material-UI"] },
   { group: "Backend", items: ["Nest.js", "Node.js", "Express", "FastAPI", "GraphQL", "WebSockets"] },
-  { group: "Integrations", items: ["Twilio (SIP trunking)", "Vonage (SMS)", "SendGrid (email)", "Playwright (RPA)"] },
+  { group: "Integrations", items: ["Twilio (SIP trunking)", "Vonage (SMS)", "SendGrid (email)", "Playwright (RPA)", "Health records (EHR)"] },
   { group: "Databases", items: ["PostgreSQL", "DynamoDB", "MySQL", "Supabase", "MongoDB"] },
   { group: "Cloud", items: ["AWS (EC2, S3, Lambda)", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "CI/CD"] },
 ];
