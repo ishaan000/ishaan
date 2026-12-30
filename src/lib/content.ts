@@ -114,3 +114,9 @@ export const footprint: Project = {
   demo: "https://footprint-ai.vercel.app/",
   source: "https://github.com/ishaan000/footprint-ai",
 };
+
+/**
+ * The voice agent that visitors talk to. scripts/assistant.mjs updates it, so run
+ * `npm run assistant` after a change here. The id is public. The API key is not.
+ */
+export const ASSISTANT = { name: "Viki", id: "agent_3701mb30d9xbej4bj3cyn4m4gg57" };
