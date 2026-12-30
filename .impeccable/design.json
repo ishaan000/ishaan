@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T03:23:47.717019+00:00",
+  "title": "Design System: Ishaan Bhalla portfolio",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "night",
+        "displayName": "Night",
+        "canonical": "#070b24",
+        "tonalRamp": [
+          "oklch(15% 0.05 272)",
+          "oklch(27% 0.09 272)",
+          "oklch(38% 0.13 272)",
+          "oklch(50% 0.17 272)",
+          "oklch(61% 0.17 272)",
+          "oklch(73% 0.12 272)",
+          "oklch(84% 0.07 272)",
+          "oklch(95% 0.02 272)"
+        ]
+      },
+      "line": {
+        "role": "line",
+        "displayName": "Line",
+        "canonical": "#2c3a80",
+        "tonalRamp": [
+          "oklch(15% 0.05 272)",
+          "oklch(27% 0.09 272)",
+          "oklch(38% 0.13 272)",
+          "oklch(50% 0.17 272)",
+          "oklch(61% 0.17 272)",
+          "oklch(73% 0.12 272)",
+          "oklch(84% 0.07 272)",
+          "oklch(95% 0.02 272)"
+        ]
+      },
+      "field": {
+        "role": "field",
+        "displayName": "Field",
+        "canonical": "#6f80cf",
+        "tonalRamp": [
+          "oklch(15% 0.05 275)",
+          "oklch(27% 0.09 275)",
+          "oklch(38% 0.13 275)",
+          "oklch(50% 0.17 275)",
+          "oklch(61% 0.17 275)",
+          "oklch(73% 0.12 275)",
+          "oklch(84% 0.07 275)",
+          "oklch(95% 0.02 275)"
+        ]
+      },
+      "glow": {
+        "role": "glow",
+        "displayName": "Glow",
+        "canonical": "#5f7cff",
+        "tonalRamp": [
+          "oklch(15% 0.05 272)",
+          "oklch(27% 0.09 272)",
+          "oklch(38% 0.13 272)",
+          "oklch(50% 0.17 272)",
+          "oklch(61% 0.17 272)",
+          "oklch(73% 0.12 272)",
+          "oklch(84% 0.07 272)",
+          "oklch(95% 0.02 272)"
+        ]
+      },
+      "mist": {
+        "role": "mist",
+        "displayName": "Mist",
+        "canonical": "#b9c4f2",
+        "tonalRamp": [
+          "oklch(15% 0.05 277)",
+          "oklch(27% 0.09 277)",
+          "oklch(38% 0.13 277)",
+          "oklch(50% 0.17 277)",
+          "oklch(61% 0.17 277)",
+          "oklch(73% 0.12 277)",
+          "oklch(84% 0.07 277)",
+          "oklch(95% 0.02 277)"
+        ]
+      },
+      "ice": {
+        "role": "ice",
+        "displayName": "Ice",
+        "canonical": "#eef2ff",
+        "tonalRamp": [
+          "oklch(15% 0.05 274)",
+          "oklch(27% 0.09 274)",
+          "oklch(38% 0.13 274)",
+          "oklch(50% 0.17 274)",
+          "oklch(61% 0.17 274)",
+          "oklch(73% 0.12 274)",
+          "oklch(84% 0.07 274)",
+          "oklch(95% 0.02 274)"
+        ]
+      },
+      "amber": {
+        "role": "amber",
+        "displayName": "Amber",
+        "canonical": "#ffb547",
+        "tonalRamp": [
+          "oklch(15% 0.05 75)",
+          "oklch(27% 0.09 75)",
+          "oklch(38% 0.13 75)",
+          "oklch(50% 0.17 75)",
+          "oklch(61% 0.17 75)",
+          "oklch(73% 0.12 75)",
+          "oklch(84% 0.07 75)",
+          "oklch(95% 0.02 75)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The name"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section and project names"
+      },
+      "headline-compact": {
+        "displayName": "Headline-Compact",
+        "purpose": "Project names on small screens"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Company names"
+      },
+      "email": {
+        "displayName": "Email",
+        "purpose": "The email link"
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "One short paragraph per section"
+      },
+      "tagline": {
+        "displayName": "Tagline",
+        "purpose": "The line below the name"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All other text"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hover and state changes"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "small",
+        "value": "520px"
+      },
+      {
+        "name": "medium",
+        "value": "860px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Main action.",
+      "html": "<button class=\"ds-btn\">Book a call</button>",
+      "css": ".ds-btn{min-height:48px;padding:8px 24px;border:0;border-radius:99px;background:#ffb547;color:#070b24;font:700 18px 'Familjen Grotesk',sans-serif;cursor:pointer}.ds-btn:hover,.ds-btn:active{background:#eef2ff}.ds-btn:focus-visible{outline:3px solid #eef2ff;outline-offset:4px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Contact form field.",
+      "html": "<input class=\"ds-input\" aria-label=\"Name\">",
+      "css": ".ds-input{padding:12px 16px;border:1px solid #6f80cf;border-radius:8px;background:#070b24;color:#eef2ff;font:500 18px 'Familjen Grotesk',sans-serif}.ds-input:focus-visible{outline:3px solid;outline-offset:4px}"
+    },
+    {
+      "name": "Text link",
+      "kind": "nav",
+      "description": "Secondary action.",
+      "html": "<a class=\"ds-link\" href=\"#\">Medha source code</a>",
+      "css": ".ds-link{color:#eef2ff;font:700 18px 'Familjen Grotesk',sans-serif;text-decoration:underline 2px;text-underline-offset:.3em}.ds-link:hover{text-underline-offset:.45em}.ds-link:focus-visible{outline:3px solid;outline-offset:4px}"
+    },
+    {
+      "name": "Nav link",
+      "kind": "nav",
+      "description": "Section link in the top bar.",
+      "html": "<a class=\"ds-nav\" href=\"#\">Projects</a>",
+      "css": ".ds-nav{color:#eef2ff;font:600 18px 'Familjen Grotesk',sans-serif;text-decoration:none}.ds-nav:hover{color:#ffb547}.ds-nav:focus-visible{outline:3px solid;outline-offset:4px}"
+    },
+    {
+      "name": "Job row",
+      "kind": "custom",
+      "description": "Row that opens to show the work.",
+      "html": "<details class=\"ds-job\"><summary>Preveta</summary><p>Product Engineer</p></details>",
+      "css": ".ds-job{border-bottom:1px solid #2c3a80;color:#eef2ff;font:500 18px 'Familjen Grotesk',sans-serif}.ds-job summary{padding:18px 0;font-size:36px;font-weight:600;list-style:none;cursor:pointer}.ds-job[open] summary,.ds-job summary:hover{color:#ffb547}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Living Conversation",
+    "overview": "The page is one conversation that never stops. A full-screen field of small letters flows behind the content. Light moves through the letters and forms a voice wave, a speaking ring, a lens, and the Earth.",
+    "keyCharacteristics": [
+      "One field behind the whole page",
+      "Scenes change with scroll",
+      "Words come from the real work",
+      "Large, quiet sans text on top"
+    ],
+    "rules": [
+      {
+        "name": "The Light Is Letters Rule",
+        "body": "All light in the background comes from glyphs. No gradients, glow shadows, or blur.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Speaks Rule",
+        "body": "Amber marks a person or an action: the human voice, buttons, the email, and an open job. Nothing else is amber.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Words Rule",
+        "body": "The field shows only words from the real work. No random characters.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do give each new project its own scene that shows what the product does.",
+      "Do keep the field almost dark behind long text.",
+      "Do show a still field when the visitor prefers reduced motion."
+    ],
+    "donts": [
+      "Don't use Martian Mono for reading text.",
+      "Don't put a card behind text to fix contrast. Make the field darker.",
+      "Don't use em dashes in copy."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "fb0ecca2f170ea75ec112b240a0123f3e8dde0c4349c0e97faa4f6f2eabec636"
+  }
+}

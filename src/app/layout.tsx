@@ -1,56 +1,30 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Familjen_Grotesk, Martian_Mono } from "next/font/google";
 import "./globals.css";
-import SpaceBackground from "../components/SpaceBackground";
-import CursorGlow from "../components/CursorGlow";
 
-import SmoothScroll from "../components/SmoothScroll";
+const familjen = Familjen_Grotesk({ subsets: ["latin"], variable: "--font-familjen" });
+const martian = Martian_Mono({ subsets: ["latin"], variable: "--font-martian" });
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const title = "Ishaan Bhalla | Voice AI and agentic systems";
+const description =
+  "Full-stack engineer in San Francisco. I build AI products end to end, usually as the first engineer.";
 
 export const metadata: Metadata = {
-  title: "Ishaan Bhalla | Software Engineer",
-  description:
-    "Portfolio website showcasing my skills, projects, and experience as a software engineer",
+  title,
+  description,
   openGraph: {
-    title: "Ishaan Bhalla | Software Engineer",
-    description:
-      "Portfolio website showcasing my skills, projects, and experience as a software engineer",
-    images: [
-      {
-        url: "/image.png", // Using the hero image instead of profile picture
-        width: 1200,
-        height: 630,
-        alt: "Ishaan Bhalla - Software Engineer",
-      },
-    ],
+    title,
+    description,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Ishaan Bhalla, inside a voice wave made of words" }],
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <SpaceBackground />
-        <CursorGlow />
+export const viewport: Viewport = { themeColor: "#070b24" };
 
-        <SmoothScroll />
-        {children}
-      </body>
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className={`${familjen.variable} ${martian.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

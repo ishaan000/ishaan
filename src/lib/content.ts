@@ -1,0 +1,115 @@
+export const EMAIL = "ibhalla1998@gmail.com";
+export const CALL = "https://calendly.com/ibhalla1998/lets-talk-about-your-app";
+export const GITHUB = "https://github.com/ishaan000";
+export const LINKEDIN = "https://linkedin.com/in/ishaan-bhalla";
+export const SOURCE = "https://github.com/ishaan000/ishaan";
+
+export const experience = [
+  {
+    company: "Preveta",
+    role: "Product Engineer",
+    period: "May 2026 to now",
+    points: [
+      "I scale voice agents that guide oncology, urology, and GI patients through care journeys, where a missed follow-up can cost a life.",
+      "I built Langfuse observability across the voice agents, so the team sees every trace, token, and cost per call.",
+      "I added automated regression testing through Hamming.ai. It gave the team the confidence to ship Agent Kate, our first fully automated patient outreach agent.",
+    ],
+  },
+  {
+    company: "Paratus Health",
+    role: "Founding Engineer, YC W25",
+    period: "July 2025 to April 2026",
+    points: [
+      "I was the sole engineer and owned everything from day one.",
+      "I architected the voice platform with LiveKit, Twilio SIP trunking, and multiple voice providers for sub-500ms responses. It handled about 10K patient calls a day across 35+ clinics, including a pediatric after-hours system.",
+      "I designed the agent iteration pipeline: client feedback from Granola into Claude Code over MCP, prompt versions in Langfuse, simulated tests in Hamming.ai. New client onboarding went from days to hours.",
+    ],
+  },
+  {
+    company: "Cognovi",
+    role: "Founding Engineer",
+    period: "July 2024 to June 2025",
+    points: [
+      "I designed an agentic system that improved how a mental health AI interpreted and responded to emotional content in journaling.",
+      "I built a custom evaluation framework for emotional tone and helpfulness, beyond accuracy.",
+      "I led full-stack development in Next.js, Express, and OpenAI, and containerized the app for AWS. Dev time dropped by half.",
+    ],
+  },
+  {
+    company: "Albert Invent",
+    role: "Full Stack Data Engineer",
+    period: "October 2023 to July 2024",
+    points: [
+      "I partnered with the CTO to build Maya, a shared frontend framework in web components and vanilla JS. It cut dev time in half across a distributed team.",
+      "I built backend services in Go and optimized data pipelines with Ray and S3, with fewer processing errors and faster retrieval across Postgres and DynamoDB.",
+    ],
+  },
+  {
+    company: "SWAY",
+    role: "Full Stack Engineer",
+    period: "September 2022 to October 2023",
+    points: [
+      "I joined early and worked with the CEO on the technical foundation: database schema, modular components, and a cohesive frontend.",
+      "I optimized key flows in React, TypeScript, and GraphQL. Performance improved by 40% and query times dropped.",
+    ],
+  },
+  {
+    company: "Virtusa",
+    role: "Data Engineer",
+    period: "May 2019 to August 2021",
+    points: [
+      "I designed Spark ETL flows and Kafka queues that handled 2x more load for the ML teams.",
+      "I restructured the AWS stack for real-time workflows, with faster ingestion and more reliable model training.",
+    ],
+  },
+];
+
+export const education = [
+  { degree: "MS, Software Engineering", school: "San Jose State University", years: "2021 to 2023" },
+];
+
+export const skills = [
+  { group: "Languages", items: ["Python", "TypeScript / JavaScript", "Go", "C++"] },
+  { group: "AI and voice", items: ["Claude API", "OpenAI API", "LangChain", "Langfuse", "LiveKit", "Retell AI", "ElevenLabs", "Cartesia", "Hamming.ai"] },
+  { group: "AI engineering", items: ["LLM orchestration", "Prompt engineering", "LLM-as-judge evals", "Agent design", "Voice pipeline architecture"] },
+  { group: "Frontend", items: ["React", "Next.js", "Tailwind CSS", "Material-UI"] },
+  { group: "Backend", items: ["Nest.js", "Node.js", "Express", "FastAPI", "GraphQL", "WebSockets"] },
+  { group: "Integrations", items: ["Twilio (SIP trunking)", "Vonage (SMS)", "SendGrid (email)", "Playwright (RPA)"] },
+  { group: "Databases", items: ["PostgreSQL", "DynamoDB", "MySQL", "Supabase", "MongoDB"] },
+  { group: "Cloud", items: ["AWS (EC2, S3, Lambda)", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "CI/CD"] },
+];
+
+export interface Project {
+  title: string;
+  kind: string;
+  about: string;
+  tech: string[];
+  demo?: string;
+  source: string;
+}
+
+export const medha: Project = {
+  title: "Medha",
+  kind: "AI voice agent",
+  about: "Talk to it. Medha performs tasks and answers questions about my experience.",
+  tech: ["Next.js", "ElevenLabs", "TypeScript", "Tailwind CSS"],
+  demo: "https://agentic-assistant.vercel.app/",
+  source: "https://github.com/ishaan000/agentic-assistant",
+};
+
+export const seeker: Project = {
+  title: "Seeker",
+  kind: "AI job search assistant",
+  about: "An agent-powered platform that finds jobs and helps with outreach.",
+  tech: ["TypeScript", "Flask", "OpenAI", "Google Search API", "NoSQL"],
+  source: "https://github.com/ishaan000/Seeker",
+};
+
+export const footprint: Project = {
+  title: "Footprint AI",
+  kind: "AI climate action coach",
+  about: "It tracks your carbon footprint and gives you personal recommendations.",
+  tech: ["Next.js", "TypeScript", "Perplexity Sonar API", "PostgreSQL", "Redis", "Docker"],
+  demo: "https://footprint-ai.vercel.app/",
+  source: "https://github.com/ishaan000/footprint-ai",
+};

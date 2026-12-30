@@ -1,66 +1,51 @@
 "use client";
 
-import { useEffect } from 'react';
+import Lenis from "lenis";
+import { useEffect } from "react";
 
-export default function SmoothScroll() {
+/** A trackpad reports -3 wheel units for each pixel. A mouse wheel reports steps of 120. */
+const isTrackpad = (event: Event) => {
+  const { deltaX, deltaY, wheelDeltaX, wheelDeltaY } = event as WheelEvent & {
+    wheelDeltaX?: number;
+    wheelDeltaY?: number;
+  };
+  return deltaY !== 0 ? wheelDeltaY === -3 * deltaY : deltaX !== 0 && wheelDeltaX === -3 * deltaX;
+};
+
+/**
+ * Turns the steps of a mouse wheel into a glide. A trackpad and a touch screen are already
+ * smooth, so they keep direct control. Reduced motion keeps the browser default.
+ */
+export function SmoothScroll() {
   useEffect(() => {
-    // Function to handle smooth scrolling
-    const handleLinkClick = (e: MouseEvent) => {
-      // Check if the clicked element is an anchor link with a hash
-      const target = e.target as HTMLElement;
-      const link = target.closest('a');
-      
-      // Handle scroll to top when clicking elements with scroll-to-top class
-      if (target.closest('.scroll-to-top')) {
-        e.preventDefault();
-        
-        // Scroll to top smoothly
-        window.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-        
-        // Clear URL hash if present
-        if (window.location.hash) {
-          history.pushState(null, '', window.location.pathname);
-        }
-        
-        return;
-      }
-      
-      // Handle regular anchor links
-      if (link && link.hash && link.hash.startsWith('#')) {
-        e.preventDefault();
-        
-        // Get the target element
-        const targetId = link.hash.substring(1);
-        const targetElement = document.getElementById(targetId);
-        
-        if (targetElement) {
-          // Calculate offset to account for sticky header
-          const navHeight = document.querySelector('nav')?.offsetHeight || 0;
-          const targetPosition = targetElement.getBoundingClientRect().top + window.scrollY - navHeight;
-          
-          // Perform smooth scroll
-          window.scrollTo({
-            top: targetPosition,
-            behavior: 'smooth'
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let lenis: Lenis | undefined;
+    const update = () => {
+      lenis?.destroy();
+      lenis = reduced.matches
+        ? undefined
+        : new Lenis({
+            autoRaf: true,
+            lerp: 0.12,
+            anchors: { duration: 1.2, easing: (t) => 1 - (1 - t) ** 4 },
+            virtualScroll: ({ event }) => {
+              if (!isTrackpad(event)) return true;
+              // The hand wins over a glide that still runs.
+              if (lenis?.isScrolling === "smooth") lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+              return false;
+            },
+            // A long message must still scroll inside its own field.
+            prevent: (node) =>
+              node instanceof HTMLTextAreaElement && node.scrollHeight > node.clientHeight,
           });
-          
-          // Update URL hash without scrolling
-          history.pushState(null, '', link.hash);
-        }
-      }
     };
-    
-    // Add event listener to document for capturing all link clicks
-    document.addEventListener('click', handleLinkClick);
-    
-    // Clean up event listener
+    update();
+    reduced.addEventListener("change", update);
     return () => {
-      document.removeEventListener('click', handleLinkClick);
+      reduced.removeEventListener("change", update);
+      lenis?.destroy();
     };
   }, []);
-  
-  return null; // This is a behavior-only component
+
+  return null;
 }
