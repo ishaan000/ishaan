@@ -1,7 +1,6 @@
 "use client";
 
 import type { Conversation } from "@elevenlabs/client";
-import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AssistantLight } from "@/components/AssistantLight";
@@ -137,10 +136,6 @@ export function Assistant() {
       <p className="assistant-note" role="status">
         {notice || !live && <span className="dim">{name} is an AI. ElevenLabs transcribes the call.</span>}
       </p>
-      {/* Without this, a visitor cannot know that the page continues. */}
-      <a className="next" href="#seeker" aria-label="Go to the projects">
-        <ArrowDown size={24} aria-hidden="true" />
-      </a>
       {met && createPortal(
         <AssistantLight live={live} speaking={speaking} status={status} said={said} onStop={() => stop()} />,
         document.body,

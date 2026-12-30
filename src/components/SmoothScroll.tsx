@@ -2,6 +2,10 @@
 
 import Lenis from "lenis";
 import { useEffect } from "react";
+import { swipeLimit } from "@/lib/swipe";
+
+const FOLLOW = 0.26;
+const LAND = 0.14;
 
 /** Starts and stops softly, so that the visitor sees one screen become the next. */
 const glide = { duration: 1.4, easing: (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) };
@@ -14,6 +18,7 @@ const glide = { duration: 1.4, easing: (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 
 export function SmoothScroll() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const limit = swipeLimit();
     let lenis: Lenis | undefined;
     const update = () => {
       lenis?.destroy();
@@ -21,7 +26,19 @@ export function SmoothScroll() {
         ? undefined
         : new Lenis({
             autoRaf: true,
-            lerp: 0.13,
+            lerp: FOLLOW,
+            virtualScroll: (step) => {
+              const { event, deltaX, deltaY } = step;
+              const other = event.ctrlKey || Math.abs(deltaX) >= Math.abs(deltaY) || document.querySelector("dialog[open]");
+              if (!lenis || event.type !== "wheel" || other) return true;
+              const next = limit(deltaY, lenis.targetScroll, event.timeStamp);
+              // At the end of a long swipe, the page lands softly.
+              lenis.options.lerp = next.held ? LAND : FOLLOW;
+              step.deltaY = next.delta;
+              if (next.delta !== 0) return true;
+              if (event.cancelable) event.preventDefault();
+              return false;
+            },
             // A long message must still scroll inside its own field.
             prevent: (node) =>
               node instanceof HTMLTextAreaElement && node.scrollHeight > node.clientHeight,

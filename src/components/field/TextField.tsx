@@ -147,7 +147,7 @@ export function TextField() {
       pointer.strength += (pointer.target - pointer.strength) * ease;
       flow.step(delta);
       hear(call, delta);
-      const follow = 1 - Math.exp(-delta * 22);
+      const follow = 1 - Math.exp(-delta * 45);
       const goal = scrollPlace();
       place = Math.abs(goal - place) < 0.0005 ? goal : place + (goal - place) * follow;
       roll += ((window.scrollY / height) * TURN - roll) * follow;
